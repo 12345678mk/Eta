@@ -121,6 +121,66 @@
       "hasEvals": false
     },
     {
+      "id": "eta-android",
+      "name": "eta-android",
+      "description": "真机操作：包名、启停、设置、dumpsys、logcat、root",
+      "assetPath": "builtin_skills/eta-android",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "eta-coding",
+      "name": "eta-coding",
+      "description": "在 Eta 里写代码/改项目/修编译错的流程",
+      "assetPath": "builtin_skills/eta-coding",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "eta-context",
+      "name": "eta-context",
+      "description": "省上下文：派 subagent、压缩输出、三行状态",
+      "assetPath": "builtin_skills/eta-context",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "eta-debug",
+      "name": "eta-debug",
+      "description": "排错流程：闪退、编译报错、logcat、权限与 SELinux",
+      "assetPath": "builtin_skills/eta-debug",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "eta-download",
+      "name": "eta-download",
+      "description": "下载：多镜像竞速、aria2、断点续传、校验",
+      "assetPath": "builtin_skills/eta-download",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "eta-search",
+      "name": "eta-search",
+      "description": "联网检索：先探可达性再抓、多角度交叉验证",
+      "assetPath": "builtin_skills/eta-search",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
       "id": "healthy-routine",
       "name": "healthy-routine",
       "description": "作息饮食运动：从最小可行改变开始，讲依据，守医学边界。",
