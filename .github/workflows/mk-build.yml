@@ -330,8 +330,9 @@ jobs:
         run: |
           echo "${{ steps.meta.outputs.upstream }}" > last_built_release.txt
           echo "${{ steps.meta.outputs.version_name }}" > last_built_version.txt
+          echo "${{ steps.meta.outputs.version_code }}" > last_built_version_code.txt
+          echo "${{ steps.meta.outputs.version_name }}" | sed 's/.*-mk//' > mk_build_seq.txt
           git config user.name "mk-pipeline"; git config user.email "actions@localhost"
-          echo "${{ steps.ver.outputs.version_name }}" | sed 's/.*-mk//' > mk_build_seq.txt
           git add last_built_release.txt last_built_version.txt last_built_version_code.txt mk_build_seq.txt
           git commit -qm "build: mk ${{ steps.meta.outputs.version_name }} from ${{ steps.meta.outputs.upstream }}" || true
           git push -q origin HEAD:main || { sleep 10; git push -q origin HEAD:main || echo "::warning::状态回写失败（发布已完成）"; }

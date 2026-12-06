@@ -855,6 +855,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun cancelRun(runId: String) {
         if (runId.isBlank()) return
         val run = runs.get(runId) ?: return
+        // 停止任务时唤醒可能正在等待用户选择的工具，避免阻塞到超时
+        io.github.mangi.eta.agent.tool.UserChoiceBridge.cancelAll()
         if (run.preparing) {
             run.session.controller.cancel()
             failBeforeExecution(
