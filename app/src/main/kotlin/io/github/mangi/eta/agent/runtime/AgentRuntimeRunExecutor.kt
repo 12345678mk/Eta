@@ -137,6 +137,11 @@ internal class AgentRuntimeRunExecutor(
             val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog.find(
                 boundExpertId.ifBlank { SettingsDataStore.cachedDefaultExpertId() },
             )
+            val teamBudgetTokens = activeExpert?.budgetTokens ?: 0
+            val teamMaxMemberCalls = activeExpert?.maxMemberCalls ?: 0
+            var teamTokensUsed = 0
+            var teamMemberCalls = 0
+            var teamBudgetExceeded = false
             val scopedSkills = activeExpert
                 ?.takeIf { it.skills.isNotEmpty() }
                 ?.let { expert -> availableSkills.filter { it.id in expert.skills } }
@@ -435,6 +440,19 @@ internal class AgentRuntimeRunExecutor(
                     null
                 }
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
+                if (call.name == "subagent" && teamMaxMemberCalls > 0) {
+                    if (teamMemberCalls >= teamMaxMemberCalls || teamBudgetExceeded) {
+                        return@ToolExecutor AgentModelClient.ToolResult(
+                            JSONObject()
+                                .put("ok", false)
+                                .put("code", "BUDGET_EXCEEDED")
+                                .put("message", "团队已用满成员调用上限（" + teamMaxMemberCalls + " 次），请直接汇总现有结果")
+                                .toString(),
+                            sensitive = false,
+                        )
+                    }
+                    teamMemberCalls += 1
+                }
                 if (call.name in ImageGenToolCatalog.names) {
                     if (!Prefs.isToolEnabled(call.name)) {
                         AgentModelClient.ToolResult(
@@ -544,6 +562,12 @@ internal class AgentRuntimeRunExecutor(
                 additionalTools = runTools,
                 executionContext = executor.terminalExecutionContext,
             ) { event ->
+                if (event is AgentEvent.UsageReceived) {
+                    teamTokensUsed += (event.usage.inputTokens ?: 0) + (event.usage.outputTokens ?: 0)
+                    if (teamBudgetTokens > 0 && teamTokensUsed > teamBudgetTokens) {
+                        teamBudgetExceeded = true
+                    }
+                }
                 timing.accept(event)
                 acceptEvent(
                     session,

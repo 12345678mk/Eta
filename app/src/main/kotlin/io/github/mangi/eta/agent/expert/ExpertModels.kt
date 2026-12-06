@@ -15,6 +15,9 @@ internal data class Expert(
     /** single = 单人专家；team = 团长（members 为成员专家 id）。 */
     val type: String = "single",
     val members: List<String> = emptyList(),
+    /** 团队预算：0 表示不限制。 */
+    val budgetTokens: Int = 0,
+    val maxMemberCalls: Int = 0,
     val builtin: Boolean = true,
     val enabled: Boolean = true,
 )

@@ -81,6 +81,8 @@ internal object ExpertCatalog {
             persona = parsed.body.trim(),
             type = fm["type"]?.trim().orEmpty().ifBlank { "single" },
             members = SkillParser.splitList(fm["members"]),
+            budgetTokens = fm["budgetTokens"]?.trim()?.toIntOrNull() ?: 0,
+            maxMemberCalls = fm["maxMemberCalls"]?.trim()?.toIntOrNull() ?: 0,
             builtin = builtin,
         )
     }

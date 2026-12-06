@@ -5,6 +5,8 @@ description: 团长带两名成员：代码评审官 + 技术文档写手。适�
 category: team
 type: team
 members: [code-reviewer, tech-writer]
+budgetTokens: 120000
+maxMemberCalls: 12
 tools: [subagent, read_file, list_directory, grep_files, glob_files, write_file, edit_file, terminal, present_to_user]
 skills: [team-orchestration, dev-god]
 ---
