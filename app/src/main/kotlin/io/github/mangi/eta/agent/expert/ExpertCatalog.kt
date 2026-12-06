@@ -5,7 +5,7 @@ import io.github.mangi.eta.agent.skill.SkillParser
 import java.io.File
 
 /**
- * 专家目录：内置（assets/builtin_experts）+ 自定义（workspace/experts/*.md）。
+ * 专家目录：内置（assets/builtin_experts）+ 自定义（workspace/experts/ 目录）。
  *
  * 自定义格式与 AiMini 一致：
  * ```markdown

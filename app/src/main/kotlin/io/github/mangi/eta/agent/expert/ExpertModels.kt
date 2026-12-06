@@ -2,7 +2,7 @@ package io.github.mangi.eta.agent.expert
 
 import androidx.compose.runtime.Immutable
 
-/** 专家定义：人设 + 工具白名单 + 技能绑定。格式与 `experts/*.md` 的 frontmatter 一致。 */
+/** 专家定义：人设 + 工具白名单 + 技能绑定。格式与 `experts/` 目录下的 md 的 frontmatter 一致。 */
 @Immutable
 internal data class Expert(
     val id: String,
