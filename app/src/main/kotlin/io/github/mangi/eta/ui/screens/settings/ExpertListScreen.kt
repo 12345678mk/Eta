@@ -33,6 +33,9 @@ internal fun ExpertListScreen(
     val scope = rememberCoroutineScope()
     var experts by remember { mutableStateOf<List<Expert>>(emptyList()) }
     var proposals by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var models by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var tiers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var overrides by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var reloadTick by remember { mutableStateOf(0) }
     var bindToCurrent by remember { mutableStateOf(false) }
 
@@ -42,6 +45,20 @@ internal fun ExpertListScreen(
     LaunchedEffect(reloadTick) {
         experts = withContext(Dispatchers.IO) { ExpertCatalog.listAll() }
         proposals = withContext(Dispatchers.IO) { SettingsDataStore.expertProposals() }
+        models = withContext(Dispatchers.IO) {
+            runCatching {
+                io.github.mangi.eta.data.repository.ProviderRepository.allProviders()
+                    .filter { it.isEnabled }
+                    .flatMap { provider ->
+                        provider.models.filter { it.isEnabled }
+                            .map { it.id to (provider.name + " / " + it.displayName) }
+                    }
+            }.getOrElse { emptyList() }
+        }
+        tiers = withContext(Dispatchers.IO) { SettingsDataStore.modelTiers() }
+        overrides = withContext(Dispatchers.IO) {
+            experts.associate { it.id to SettingsDataStore.expertModelOverride(it.id) }
+        }
     }
 
     fun approveProposal(proposal: org.json.JSONObject) {
@@ -169,6 +186,37 @@ internal fun ExpertListScreen(
             }
         }
 
+        item(key = "model_tiers_title") {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(text = "模型档位（点击循环切换）", fontSize = 13.sp, color = MiuixTheme.colorScheme.primary)
+            }
+        }
+        item(key = "model_tiers") {
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            ) {
+                listOf("fast" to "快档（分析/审查）", "standard" to "标准档", "strong" to "强档（实现）").forEach { (tier, label) ->
+                    val current = tiers[tier].orEmpty()
+                    val currentLabel = models.firstOrNull { it.first == current }?.second ?: "未设置（继承团长）"
+                    BasicComponent(
+                        title = label,
+                        summary = currentLabel,
+                        onClick = {
+                            scope.launch {
+                                if (models.isEmpty()) return@launch
+                                val index = models.indexOfFirst { it.first == current }
+                                val next = models[(index + 1).mod(models.size)]
+                                SettingsDataStore.setModelTier(tier, next.first)
+                                tiers = SettingsDataStore.modelTiers()
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
         categories.forEach { (key, label) ->
             val group = experts.filter { it.category == key }
             if (group.isNotEmpty()) {
@@ -192,6 +240,25 @@ internal fun ExpertListScreen(
                                 title = expert.displayName + if (expert.id == bound) " ✓" else "",
                                 summary = expert.description.ifBlank { expert.id },
                                 onClick = { bind(expert.id) },
+                            )
+                            val ov = overrides[expert.id].orEmpty()
+                            val ovLabel = models.firstOrNull { it.first == ov }?.second ?: "跟随档位"
+                            BasicComponent(
+                                title = "模型",
+                                summary = ovLabel,
+                                onClick = {
+                                    scope.launch {
+                                        if (models.isEmpty()) return@launch
+                                        val index = models.indexOfFirst { it.first == ov }
+                                        val next = if (ov.isBlank() || index == models.lastIndex) {
+                                            if (ov.isBlank()) models.first().first else ""
+                                        } else {
+                                            models[index + 1].first
+                                        }
+                                        SettingsDataStore.setExpertModelOverride(expert.id, next)
+                                        overrides = overrides + (expert.id to next)
+                                    }
+                                },
                             )
                         }
                     }

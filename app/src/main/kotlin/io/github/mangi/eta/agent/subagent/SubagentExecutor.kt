@@ -22,6 +22,8 @@ internal class SubagentExecutor(
     private val conversationKey: String,
     private val parentController: AgentRunController,
     private val configProvider: () -> AgentModelClient.ModelConfig,
+    /** 成员级模型覆盖：按 subagent 类型解析；返回 null 表示继承。抛异常表示配置不可用。 */
+    private val configOverrideProvider: (suspend (String) -> AgentModelClient.ModelConfig?)? = null,
     private val capabilitiesProvider: () -> AgentToolCapabilities,
     private val baseToolExecutor: AgentModelClient.ToolExecutor,
     private val skillContext: SkillContext,
@@ -96,7 +98,17 @@ internal class SubagentExecutor(
         val childController = AgentRunController()
         val controllerBinding = parentController.register(childController::cancel)
 
-        val resolvedConfig = runCatching { configProvider() }.getOrElse { throwable ->
+        val overrideConfig = configOverrideProvider?.let { resolver ->
+            runCatching { kotlinx.coroutines.runBlocking { resolver(requestedType) } }.getOrElse { throwable ->
+                SubagentSessionStore.releaseRunning(conversationKey, subagentId)
+                controllerBinding.close()
+                return errorResult(
+                    "SUBAGENT_MODEL_UNAVAILABLE",
+                    throwable.message ?: "成员模型不可用（请检查模型档位或专家覆盖）",
+                )
+            }
+        }
+        val resolvedConfig = overrideConfig ?: runCatching { configProvider() }.getOrElse { throwable ->
             SubagentSessionStore.releaseRunning(conversationKey, subagentId)
             controllerBinding.close()
             return errorResult("SUBAGENT_CONFIG_ERROR", throwable.message ?: "无法加载 Subagent 模型配置")

@@ -46,6 +46,8 @@ internal object SettingsDataStore {
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
     private val EXPERT_BINDINGS = stringPreferencesKey("expert_bindings_v1")
     private val EXPERT_PROPOSALS = stringPreferencesKey("expert_proposals_v1")
+    private val MODEL_TIERS = stringPreferencesKey("model_tiers_v1")
+    private val EXPERT_MODEL_OVERRIDES = stringPreferencesKey("expert_model_overrides_v1")
     private val MEMORY_DRAFTS = stringPreferencesKey("memory_drafts_v1")
     private val speechJson = Json {
         ignoreUnknownKeys = true
@@ -282,6 +284,39 @@ internal object SettingsDataStore {
         ensureInitialized()
         val raw = dataStore.data.first()[EXPERT_BINDINGS] ?: return ""
         return runCatching { JSONObject(raw).optString(conversationId, "") }.getOrElse { "" }
+    }
+
+    /** 模型档位：fast / standard / strong → 具体 modelId。 */
+    suspend fun modelTiers(): Map<String, String> {
+        ensureInitialized()
+        val raw = dataStore.data.first()[MODEL_TIERS] ?: return emptyMap()
+        val obj = runCatching { JSONObject(raw) }.getOrElse { return emptyMap() }
+        return obj.keys().asSequence().associateWith { obj.optString(it, "") }
+    }
+
+    suspend fun setModelTier(tier: String, modelId: String) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val obj = runCatching { JSONObject(prefs[MODEL_TIERS] ?: "{}") }.getOrElse { JSONObject() }
+            if (modelId.isBlank()) obj.remove(tier) else obj.put(tier, modelId)
+            prefs[MODEL_TIERS] = obj.toString()
+        }
+    }
+
+    /** 单个专家的模型覆盖（优先于档位）。 */
+    suspend fun expertModelOverride(expertId: String): String {
+        ensureInitialized()
+        val raw = dataStore.data.first()[EXPERT_MODEL_OVERRIDES] ?: return ""
+        return runCatching { JSONObject(raw).optString(expertId, "") }.getOrElse { "" }
+    }
+
+    suspend fun setExpertModelOverride(expertId: String, modelId: String) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val obj = runCatching { JSONObject(prefs[EXPERT_MODEL_OVERRIDES] ?: "{}") }.getOrElse { JSONObject() }
+            if (modelId.isBlank()) obj.remove(expertId) else obj.put(expertId, modelId)
+            prefs[EXPERT_MODEL_OVERRIDES] = obj.toString()
+        }
     }
 
     /** 专家提议：团长提交，用户确认后才写入专家目录。 */
