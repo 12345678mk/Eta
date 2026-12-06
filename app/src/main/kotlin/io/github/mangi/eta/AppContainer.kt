@@ -2,6 +2,7 @@ package io.github.mangi.eta
 
 import android.content.Context
 import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.expert.ExpertCatalog
 import io.github.mangi.eta.agent.model.PromptOverrides
 import io.github.mangi.eta.agent.skill.SkillAuditLog
 import io.github.mangi.eta.agent.skill.SkillRuntime
@@ -51,6 +52,7 @@ internal class AppContainer(
         RootAccess.initialize(appContext)
         SettingsDataStore.init(appContext)
         PromptOverrides.init(appContext)
+        ExpertCatalog.init(appContext, java.io.File(TerminalRuntime.userWorkspacePath))
         SkillAuditLog.init(appContext)
 
         val predictiveBackEnabled = runBlocking(Dispatchers.IO) {

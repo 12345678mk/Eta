@@ -126,6 +126,13 @@ internal class AgentRuntimeRunExecutor(
             )
             val availableSkills = skillIndexService.listInstalledSkills()
                 .filter { SkillCompatibilityChecker.evaluate(it).available }
+            // 专家：全局默认专家决定人设、工具白名单与可用技能集合
+            val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog
+                .find(SettingsDataStore.cachedDefaultExpertId())
+            val scopedSkills = activeExpert
+                ?.takeIf { it.skills.isNotEmpty() }
+                ?.let { expert -> availableSkills.filter { it.id in expert.skills } }
+                ?: availableSkills
             // 触发引擎：按本轮输入与近期上下文挑选需要直灌正文的技能；失败时退回纯索引。
             val triggerSelection = runCatching {
                 SkillTriggerEngine.select(
@@ -133,12 +140,12 @@ internal class AgentRuntimeRunExecutor(
                     recentContext = request.history.takeLast(6)
                         .filter { it.role == "user" || it.role == "assistant" }
                         .joinToString("\n") { it.content.take(400) },
-                    skills = availableSkills,
+                    skills = scopedSkills,
                     loadBody = { entry -> skillLoader.load(entry, "trigger") },
                 )
             }.getOrElse { SkillTriggerEngine.Selection() }
             val skillContext = SkillContext(
-                installedSkills = availableSkills,
+                installedSkills = scopedSkills,
                 injections = triggerSelection.injections,
                 mentions = triggerSelection.mentions,
             )
@@ -496,8 +503,15 @@ internal class AgentRuntimeRunExecutor(
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
-                extraSystemContext = scheduledRunContext?.buildSystemGuidance().orEmpty(),
-                toolFilter = scheduledToolFilter,
+                extraSystemContext = listOfNotNull(
+                    scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
+                    activeExpert?.persona?.takeIf { it.isNotBlank() }
+                        ?.let { "<expert_role>\n" + it + "\n</expert_role>" },
+                ).joinToString("\n\n"),
+                toolFilter = combineToolFilters(
+                    scheduledToolFilter,
+                    expertToolFilter(activeExpert?.tools.orEmpty()),
+                ),
                 toolExecutor = runToolExecutor,
                 images = request.images,
                 history = request.history,
@@ -625,6 +639,33 @@ internal class AgentRuntimeRunExecutor(
             response = response.takeIf { committed },
             shouldUpdateHost = committed,
         )
+    }
+
+    /** 专家工具白名单：只放行专家声明的工具 + 基础交互工具。 */
+    private fun expertToolFilter(allowed: Set<String>): ((JSONArray) -> JSONArray)? {
+        if (allowed.isEmpty()) return null
+        val always = setOf(
+            "present_to_user", "ask_user", "memory_get", "memory_write",
+            "skills_list", "skills_read", "skills_read_resource",
+        )
+        return { sourceTools ->
+            JSONArray().also { filtered ->
+                for (index in 0 until sourceTools.length()) {
+                    val tool = sourceTools.getJSONObject(index)
+                    val name = tool.optJSONObject("function")?.optString("name").orEmpty()
+                    if (name in allowed || name in always) filtered.put(tool)
+                }
+            }
+        }
+    }
+
+    private fun combineToolFilters(
+        first: ((JSONArray) -> JSONArray)?,
+        second: ((JSONArray) -> JSONArray)?,
+    ): ((JSONArray) -> JSONArray)? = when {
+        first == null -> second
+        second == null -> first
+        else -> { tools -> second(first(tools)) }
     }
 
     private fun acceptEvent(

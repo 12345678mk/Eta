@@ -16,7 +16,11 @@ internal object SkillParser {
      */
     fun parseSkillFile(skillFile: File): ParsedSkillFile? {
         if (!skillFile.exists() || !skillFile.isFile) return null
-        val raw = skillFile.readText()
+        return parseSkillFileFromText(skillFile.readText())
+    }
+
+    /** 从字符串解析（专家定义等复用同一套 frontmatter 规则）。 */
+    fun parseSkillFileFromText(raw: String): ParsedSkillFile {
         if (!raw.startsWith("---")) {
             return ParsedSkillFile(frontmatter = emptyMap(), body = raw.trim())
         }
@@ -30,6 +34,17 @@ internal object SkillParser {
             frontmatter = parseSimpleFrontmatter(frontmatterText),
             body = body,
         )
+    }
+
+    /** 逗号/中文逗号/分号分隔的列表，兼容 `[a, b]` 写法。 */
+    fun splitList(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val trimmed = raw.trim().removePrefix("[").removeSuffix("]")
+        if (trimmed.isBlank()) return emptyList()
+        return trimmed.split(',', '，', ';', '；')
+            .map { it.trim().trim('"', '\'') }
+            .filter { it.isNotBlank() }
+            .distinct()
     }
 
     /**

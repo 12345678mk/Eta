@@ -67,6 +67,9 @@ sealed interface AppRoute : NavKey {
     data object UserChoice : AppRoute
 
     @Serializable
+    data object Experts : AppRoute
+
+    @Serializable
     data object Characters : AppRoute
 
     @Serializable

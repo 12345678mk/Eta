@@ -92,6 +92,7 @@ import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.NetworkProxyScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
+import io.github.mangi.eta.ui.screens.settings.ExpertListScreen
 import io.github.mangi.eta.ui.screens.settings.UserChoiceScreen
 import io.github.mangi.eta.ui.screens.settings.PromptOverridesScreen
 import io.github.mangi.eta.ui.screens.settings.SkillAuditScreen
@@ -561,6 +562,9 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.UserChoice>(swipeDismiss = activeSwipeDismiss) {
                         UserChoiceScreen(onBack = ::popRoute)
+                    }
+                    entry<AppRoute.Experts>(swipeDismiss = activeSwipeDismiss) {
+                        ExpertListScreen(onBack = ::popRoute)
                     }
                     entry<AppRoute.Skills>(swipeDismiss = activeSwipeDismiss) {
                         LaunchedEffect(Unit) {

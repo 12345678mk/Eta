@@ -40,6 +40,7 @@ internal object SettingsDataStore {
     private val OLD_OUTPUT_POLICY_SETTINGS = stringPreferencesKey("break_armor_settings_v1")
     private val NETWORK_PROXY_SETTINGS = stringPreferencesKey("network_proxy_settings_v1")
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
+    private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val speechJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -215,6 +216,28 @@ internal object SettingsDataStore {
 
     fun cachedUserChoiceSettings(): UserChoiceSettings =
         cachedUserChoice ?: UserChoiceSettings()
+
+    @Volatile
+    private var cachedExpertId: String? = null
+
+    fun cachedDefaultExpertId(): String = cachedExpertId ?: ""
+
+    fun defaultExpertIdFlow(): Flow<String> {
+        ensureInitialized()
+        return dataStore.data
+            .catch { cause ->
+                if (cause is IOException) emit(emptyPreferences()) else throw cause
+            }
+            .map { prefs -> (prefs[EXPERT_DEFAULT] ?: "").also { cachedExpertId = it } }
+    }
+
+    suspend fun defaultExpertId(): String = defaultExpertIdFlow().first()
+
+    suspend fun setDefaultExpertId(id: String) {
+        ensureInitialized()
+        dataStore.edit { it[EXPERT_DEFAULT] = id.trim() }
+        cachedExpertId = id.trim()
+    }
 
     fun userChoiceSettingsFlow(): Flow<UserChoiceSettings> {
         ensureInitialized()

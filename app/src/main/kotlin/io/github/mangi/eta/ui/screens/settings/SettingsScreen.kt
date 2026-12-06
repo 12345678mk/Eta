@@ -681,6 +681,12 @@ private fun SettingsPageContent(
                     onClick = { onNavigate(AppRoute.TaskTimeline) },
                 )
                 ArrowPreference(
+                    title = "专家",
+                    summary = "16 个内置专家 / 自定义 md，决定人设与工具范围",
+                    startAction = { SettingsIcon(Icons.Rounded.SupportAgent) },
+                    onClick = { onNavigate(AppRoute.Experts) },
+                )
+                ArrowPreference(
                     title = "选项交互",
                     summary = "拿不准时弹选项，可开关与调超时",
                     startAction = { SettingsIcon(Icons.Rounded.ChatBubble) },
