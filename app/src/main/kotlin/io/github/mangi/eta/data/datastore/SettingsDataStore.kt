@@ -45,6 +45,7 @@ internal object SettingsDataStore {
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
     private val EXPERT_BINDINGS = stringPreferencesKey("expert_bindings_v1")
+    private val EXPERT_PROPOSALS = stringPreferencesKey("expert_proposals_v1")
     private val MEMORY_DRAFTS = stringPreferencesKey("memory_drafts_v1")
     private val speechJson = Json {
         ignoreUnknownKeys = true
@@ -281,6 +282,46 @@ internal object SettingsDataStore {
         ensureInitialized()
         val raw = dataStore.data.first()[EXPERT_BINDINGS] ?: return ""
         return runCatching { JSONObject(raw).optString(conversationId, "") }.getOrElse { "" }
+    }
+
+    /** 专家提议：团长提交，用户确认后才写入专家目录。 */
+    suspend fun addExpertProposal(name: String, persona: String, reason: String, tools: List<String>, skills: List<String>) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val arr = runCatching { JSONArray(prefs[EXPERT_PROPOSALS] ?: "[]") }.getOrElse { JSONArray() }
+            arr.put(
+                JSONObject()
+                    .put("name", name)
+                    .put("persona", persona.take(4000))
+                    .put("reason", reason.take(500))
+                    .put("tools", JSONArray(tools))
+                    .put("skills", JSONArray(skills))
+                    .put("ts", System.currentTimeMillis()),
+            )
+            val trimmed = JSONArray()
+            for (i in (arr.length() - 20).coerceAtLeast(0) until arr.length()) trimmed.put(arr.get(i))
+            prefs[EXPERT_PROPOSALS] = trimmed.toString()
+        }
+    }
+
+    suspend fun expertProposals(): List<JSONObject> {
+        ensureInitialized()
+        val raw = dataStore.data.first()[EXPERT_PROPOSALS] ?: return emptyList()
+        val arr = runCatching { JSONArray(raw) }.getOrElse { return emptyList() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.reversed()
+    }
+
+    suspend fun removeExpertProposal(ts: Long) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val arr = runCatching { JSONArray(prefs[EXPERT_PROPOSALS] ?: "[]") }.getOrElse { JSONArray() }
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                if (item.optLong("ts") != ts) kept.put(item)
+            }
+            prefs[EXPERT_PROPOSALS] = kept.toString()
+        }
     }
 
     /** 记忆草稿：待用户确认后写入正式记忆。 */

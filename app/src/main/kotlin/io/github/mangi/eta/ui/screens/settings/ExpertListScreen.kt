@@ -32,6 +32,7 @@ internal fun ExpertListScreen(
 ) {
     val scope = rememberCoroutineScope()
     var experts by remember { mutableStateOf<List<Expert>>(emptyList()) }
+    var proposals by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var reloadTick by remember { mutableStateOf(0) }
     var bindToCurrent by remember { mutableStateOf(false) }
 
@@ -40,6 +41,43 @@ internal fun ExpertListScreen(
 
     LaunchedEffect(reloadTick) {
         experts = withContext(Dispatchers.IO) { ExpertCatalog.listAll() }
+        proposals = withContext(Dispatchers.IO) { SettingsDataStore.expertProposals() }
+    }
+
+    fun approveProposal(proposal: org.json.JSONObject) {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val dir = ExpertCatalog.ensureCustomDir() ?: return@withContext
+                val name = proposal.optString("name")
+                val tools = proposal.optJSONArray("tools")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+                }.orEmpty()
+                val skills = proposal.optJSONArray("skills")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+                }.orEmpty()
+                val content = buildString {
+                    appendLine("---")
+                    appendLine("name: " + name)
+                    appendLine("displayName: " + name)
+                    appendLine("description: " + proposal.optString("reason").replace("\n", " "))
+                    appendLine("category: general")
+                    if (tools.isNotEmpty()) appendLine("tools: [" + tools.joinToString(", ") + "]")
+                    if (skills.isNotEmpty()) appendLine("skills: [" + skills.joinToString(", ") + "]")
+                    appendLine("---")
+                    appendLine(proposal.optString("persona"))
+                }
+                java.io.File(dir, name + ".md").writeText(content, Charsets.UTF_8)
+            }
+            SettingsDataStore.removeExpertProposal(proposal.optLong("ts"))
+            reloadTick += 1
+        }
+    }
+
+    fun rejectProposal(proposal: org.json.JSONObject) {
+        scope.launch {
+            SettingsDataStore.removeExpertProposal(proposal.optLong("ts"))
+            reloadTick += 1
+        }
     }
 
     fun bind(id: String) {
@@ -92,6 +130,42 @@ internal fun ExpertListScreen(
                     title = "清除（使用默认 Agent）",
                     onClick = { bind("") },
                 )
+            }
+        }
+
+        if (proposals.isNotEmpty()) {
+            item(key = "expert_proposals_title") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(
+                        text = "待确认提议（" + proposals.size + "）",
+                        fontSize = 13.sp,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                }
+            }
+            proposals.forEachIndexed { index, proposal ->
+                item(key = "proposal_$index") {
+                    Card(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 8.dp),
+                    ) {
+                        BasicComponent(
+                            title = proposal.optString("name"),
+                            summary = proposal.optString("reason"),
+                            enabled = false,
+                        )
+                        BasicComponent(
+                            title = "同意并创建",
+                            summary = "写入 workspace/experts/，之后可被派发",
+                            onClick = { approveProposal(proposal) },
+                        )
+                        BasicComponent(
+                            title = "拒绝",
+                            onClick = { rejectProposal(proposal) },
+                        )
+                    }
+                }
             }
         }
 

@@ -253,6 +253,7 @@ internal class AgentLocalTools(
             }
             when (toolCall.name) {
                 "ask_user" -> textResult(askUser(args))
+                "propose_expert" -> textResult(proposeExpert(args))
                 "get_current_context" -> textResult(DeviceContextTool.current(context))
                 "search_apps" -> textResult(appLaunchTools.searchApps(args))
                 "launch_app" -> {
@@ -348,6 +349,40 @@ internal class AgentLocalTools(
                 result.copy(sensitive = true)
             }
         }
+
+    /** propose_expert：团长提议新专家；只落草稿，用户批准后才写入专家目录。 */
+    private fun proposeExpert(args: JSONObject): String {
+        val name = args.optString("name").trim().lowercase()
+        val persona = args.optString("persona").trim()
+        val reason = args.optString("reason").trim()
+        if (!Regex("^[a-z0-9][a-z0-9-]{1,47}$").matches(name)) {
+            return errorResult("INVALID_ARGUMENT", "name 只能是小写字母/数字/连字符，长度 2-48")
+        }
+        if (persona.isBlank()) return errorResult("MISSING_PARAM", "persona 不能为空")
+        if (reason.isBlank()) return errorResult("MISSING_PARAM", "reason 不能为空")
+        if (io.github.mangi.eta.agent.expert.ExpertCatalog.find(name) != null) {
+            return errorResult("DUPLICATE_EXPERT", "已存在同名专家：$name")
+        }
+        val tools = args.optJSONArray("tools")?.let { arr ->
+            (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf(String::isNotBlank) }
+        }.orEmpty()
+        val unknown = tools.filter { it !in AgentToolRequirements.toolNames }
+        if (unknown.isNotEmpty()) {
+            return errorResult("UNKNOWN_TOOLS", "未注册的工具：${unknown.joinToString(",")}")
+        }
+        val skills = args.optJSONArray("skills")?.let { arr ->
+            (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf(String::isNotBlank) }
+        }.orEmpty()
+        kotlinx.coroutines.runBlocking {
+            io.github.mangi.eta.data.datastore.SettingsDataStore.addExpertProposal(name, persona, reason, tools, skills)
+        }
+        return JSONObject()
+            .put("ok", true)
+            .put("status", "PENDING_CONFIRMATION")
+            .put("message", "已提交专家提议「$name」，等待用户确认后才可派发")
+            .put("name", name)
+            .toString()
+    }
 
     /** ask_user：阻塞等待用户在选项页面提交；关闭时直接返回 DISABLED。 */
     private fun askUser(args: JSONObject): String {

@@ -142,6 +142,7 @@ internal class AgentRuntimeRunExecutor(
             var teamTokensUsed = 0
             var teamMemberCalls = 0
             var teamBudgetExceeded = false
+            var teamHasDelegated = false
             val scopedSkills = activeExpert
                 ?.takeIf { it.skills.isNotEmpty() }
                 ?.let { expert -> availableSkills.filter { it.id in expert.skills } }
@@ -440,6 +441,21 @@ internal class AgentRuntimeRunExecutor(
                     null
                 }
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
+                if (activeExpert?.type == "team" && !teamHasDelegated &&
+                    call.name in setOf("write_file", "edit_file", "terminal", "terminal_job")
+                ) {
+                    return@ToolExecutor AgentModelClient.ToolResult(
+                        JSONObject()
+                            .put("ok", false)
+                            .put("code", "TEAM_PLAN_REQUIRED")
+                            .put("message", "团队模式：先输出分工表并用 subagent 派活，再动手改文件或跑命令")
+                            .toString(),
+                        sensitive = false,
+                    )
+                }
+                if (call.name == "subagent") {
+                    teamHasDelegated = true
+                }
                 if (call.name == "subagent" && teamMaxMemberCalls > 0) {
                     if (teamMemberCalls >= teamMaxMemberCalls || teamBudgetExceeded) {
                         return@ToolExecutor AgentModelClient.ToolResult(
@@ -715,6 +731,13 @@ internal class AgentRuntimeRunExecutor(
         if (members.isEmpty()) return ""
         return buildString {
             appendLine("<team_members>")
+            appendLine("## 强制协议（团队模式）")
+            appendLine("1. 第一轮先输出分工表：每个成员一行，写清 成员 id / 目标 / 期望产出，并说明为什么这样分。")
+            appendLine("2. 分工后必须用 subagent 工具并行派发（同一轮多个调用），不得自己把实现工作做完。")
+            appendLine("3. 派发之前禁止调用 write_file / edit_file / terminal（会被工具层拒绝）。")
+            appendLine("4. 收齐结果后由你汇总：谁做了什么、冲突点、未完成项。")
+            appendLine("5. 现有成员不匹配时可调用 propose_expert 提议新专家；未获确认前不得派发给它。")
+            appendLine()
             appendLine("你的团队（用 subagent 工具派发，subagent_type 填成员 id）：")
             members.forEach { member ->
                 append("- ").append(member.id).append("（").append(member.displayName).append("）：")

@@ -1,10 +1,10 @@
 ---
 name: dev-team
 displayName: 研发小队
-description: 团长带两名成员：代码评审官 + 技术文档写手。适合中等规模开发任务：拆解→派活→汇总。
+description: 团长带三名成员：分析员（只读定位）+ 实现者（改代码跑命令）+ 审查员（只读把关）。适合需要并行推进的开发任务。
 category: team
 type: team
-members: [code-reviewer, tech-writer]
+members: [analyst, builder, reviewer]
 budgetTokens: 120000
 maxMemberCalls: 12
 tools: [subagent, read_file, list_directory, grep_files, glob_files, write_file, edit_file, terminal, present_to_user]
