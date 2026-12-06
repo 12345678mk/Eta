@@ -471,6 +471,7 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.TaskTimeline -> "任务面板"
     is AppRoute.UserChoice -> "选项交互"
     is AppRoute.Experts -> "专家"
+    is AppRoute.MemoryDrafts -> "记忆草稿"
     is AppRoute.Characters -> stringResource(R.string.conversation_dock_characters)
     is AppRoute.CharacterDetail -> stringResource(R.string.ui_misc_route_character_detail)
     is AppRoute.CharacterEditor -> stringResource(R.string.ui_misc_route_character_editor)

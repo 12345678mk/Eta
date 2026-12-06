@@ -127,8 +127,12 @@ internal class AgentRuntimeRunExecutor(
             val availableSkills = skillIndexService.listInstalledSkills()
                 .filter { SkillCompatibilityChecker.evaluate(it).available }
             // 专家：全局默认专家决定人设、工具白名单与可用技能集合
-            val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog
-                .find(SettingsDataStore.cachedDefaultExpertId())
+            val boundExpertId = runCatching {
+                runBlocking { SettingsDataStore.expertForConversation(conversationId) }
+            }.getOrDefault("")
+            val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog.find(
+                boundExpertId.ifBlank { SettingsDataStore.cachedDefaultExpertId() },
+            )
             val scopedSkills = activeExpert
                 ?.takeIf { it.skills.isNotEmpty() }
                 ?.let { expert -> availableSkills.filter { it.id in expert.skills } }
@@ -161,6 +165,14 @@ internal class AgentRuntimeRunExecutor(
             val memoryEnabled = runBlocking { AgentMemoryRepository.isEnabled() }
             runBlocking { runCatching { SettingsDataStore.networkProxySettings() } }
             runBlocking { runCatching { SettingsDataStore.userChoiceSettings() } }
+            // 记忆信号：用户明确要求记住时，生成待确认草稿（不直接入库）
+            if (MEMORY_SIGNAL.containsMatchIn(request.prompt)) {
+                runBlocking {
+                    runCatching {
+                        SettingsDataStore.addMemoryDraft(request.prompt.trim(), "signal")
+                    }
+                }
+            }
             runCatching {
                 val base = SettingsDataStore.cachedUserChoiceSettings().enabled
                 val override = io.github.mangi.eta.agent.tool.RunFlags.consumeUserChoiceOverride()

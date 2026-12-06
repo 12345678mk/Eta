@@ -33,6 +33,7 @@ internal fun ExpertListScreen(
     val scope = rememberCoroutineScope()
     var experts by remember { mutableStateOf<List<Expert>>(emptyList()) }
     var reloadTick by remember { mutableStateOf(0) }
+    var bindToCurrent by remember { mutableStateOf(false) }
 
     val bound by SettingsDataStore.defaultExpertIdFlow()
         .collectAsStateWithLifecycle(initialValue = "")
@@ -43,7 +44,12 @@ internal fun ExpertListScreen(
 
     fun bind(id: String) {
         scope.launch {
-            SettingsDataStore.setDefaultExpertId(id)
+            val conversationId = io.github.mangi.eta.agent.expert.CurrentConversation.id
+            if (bindToCurrent && !conversationId.isNullOrBlank()) {
+                SettingsDataStore.bindExpertToConversation(conversationId, id)
+            } else {
+                SettingsDataStore.setDefaultExpertId(id)
+            }
             reloadTick += 1
         }
     }
@@ -71,6 +77,15 @@ internal fun ExpertListScreen(
                     },
                     summary = "专家决定人设、可用工具与技能范围；对所有会话生效",
                     enabled = false,
+                )
+                BasicComponent(
+                    title = if (bindToCurrent) "作用域：当前会话" else "作用域：全局默认",
+                    summary = if (bindToCurrent) {
+                        "只影响当前打开的会话；切换回全局后按默认专家"
+                    } else {
+                        "对所有会话生效；点它切到当前会话"
+                    },
+                    onClick = { bindToCurrent = !bindToCurrent },
                 )
                 BasicComponent(
                     title = "清除（使用默认 Agent）",

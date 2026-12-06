@@ -30,6 +30,20 @@ internal fun HomeTimelineBar(modifier: Modifier = Modifier) {
             tick = System.currentTimeMillis()
         }
     }
+    // 卡住自愈：停滞时把当前进度写进记忆草稿，下次续跑可读
+    androidx.compose.runtime.LaunchedEffect(state.runId, state.phase) {
+        if (state.phase != "running") return@LaunchedEffect
+        kotlinx.coroutines.delay(AgentTimelineStore.STALL_THRESHOLD_MS + 5_000)
+        if (state.stalled()) {
+            val summary = state.steps.takeLast(6).joinToString("；") { it.title }
+            runCatching {
+                io.github.mangi.eta.data.datastore.SettingsDataStore.addMemoryDraft(
+                    "任务中断记录（${state.runId.take(8)}）：最近步骤 $summary",
+                    "stalled",
+                )
+            }
+        }
+    }
     if (state.phase != "running" || state.steps.isEmpty()) return
 
     val lastStep = state.steps.lastOrNull() ?: return

@@ -1105,6 +1105,7 @@ internal class AgentAppState(
     }
 
     fun selectConversation(conversationId: String) {
+        io.github.mangi.eta.agent.expert.CurrentConversation.id = conversationId
         if (homeState.messageEdit != null) cancelMessageEdit()
         val state = conversationsById[conversationId] ?: return
         val selectionVersion = ++conversationSelectionVersion

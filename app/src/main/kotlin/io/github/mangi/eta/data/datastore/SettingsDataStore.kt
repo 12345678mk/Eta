@@ -44,6 +44,8 @@ internal object SettingsDataStore {
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
+    private val EXPERT_BINDINGS = stringPreferencesKey("expert_bindings_v1")
+    private val MEMORY_DRAFTS = stringPreferencesKey("memory_drafts_v1")
     private val speechJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -260,6 +262,64 @@ internal object SettingsDataStore {
             } else {
                 prefs[USER_CHOICE_HISTORY] = map.toString()
             }
+        }
+    }
+
+    /** 会话 → 专家 id（覆盖全局默认）。 */
+    suspend fun bindExpertToConversation(conversationId: String, expertId: String) {
+        if (conversationId.isBlank()) return
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val map = runCatching { JSONObject(prefs[EXPERT_BINDINGS] ?: "{}") }.getOrElse { JSONObject() }
+            if (expertId.isBlank()) map.remove(conversationId) else map.put(conversationId, expertId)
+            prefs[EXPERT_BINDINGS] = map.toString()
+        }
+    }
+
+    suspend fun expertForConversation(conversationId: String?): String {
+        if (conversationId.isNullOrBlank()) return ""
+        ensureInitialized()
+        val raw = dataStore.data.first()[EXPERT_BINDINGS] ?: return ""
+        return runCatching { JSONObject(raw).optString(conversationId, "") }.getOrElse { "" }
+    }
+
+    /** 记忆草稿：待用户确认后写入正式记忆。 */
+    suspend fun addMemoryDraft(text: String, source: String) {
+        val body = text.trim()
+        if (body.isEmpty()) return
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val arr = runCatching { JSONArray(prefs[MEMORY_DRAFTS] ?: "[]") }.getOrElse { JSONArray() }
+            arr.put(
+                JSONObject()
+                    .put("text", body.take(800))
+                    .put("source", source)
+                    .put("ts", System.currentTimeMillis()),
+            )
+            val trimmed = JSONArray()
+            val start = (arr.length() - 30).coerceAtLeast(0)
+            for (i in start until arr.length()) trimmed.put(arr.get(i))
+            prefs[MEMORY_DRAFTS] = trimmed.toString()
+        }
+    }
+
+    suspend fun memoryDrafts(): List<JSONObject> {
+        ensureInitialized()
+        val raw = dataStore.data.first()[MEMORY_DRAFTS] ?: return emptyList()
+        val arr = runCatching { JSONArray(raw) }.getOrElse { return emptyList() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.reversed()
+    }
+
+    suspend fun removeMemoryDraft(ts: Long) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val arr = runCatching { JSONArray(prefs[MEMORY_DRAFTS] ?: "[]") }.getOrElse { JSONArray() }
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                if (item.optLong("ts") != ts) kept.put(item)
+            }
+            prefs[MEMORY_DRAFTS] = kept.toString()
         }
     }
 

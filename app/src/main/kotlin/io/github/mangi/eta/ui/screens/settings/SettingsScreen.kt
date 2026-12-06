@@ -681,6 +681,12 @@ private fun SettingsPageContent(
                     onClick = { onNavigate(AppRoute.TaskTimeline) },
                 )
                 ArrowPreference(
+                    title = "记忆草稿",
+                    summary = "命中\"记住\"或任务卡住时自动生成，确认后入库",
+                    startAction = { SettingsIcon(Icons.Rounded.Description) },
+                    onClick = { onNavigate(AppRoute.MemoryDrafts) },
+                )
+                ArrowPreference(
                     title = "专家",
                     summary = "16 个内置专家 / 自定义 md，决定人设与工具范围",
                     startAction = { SettingsIcon(Icons.Rounded.SupportAgent) },

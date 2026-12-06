@@ -93,6 +93,7 @@ import io.github.mangi.eta.ui.screens.settings.NetworkProxyScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
 import io.github.mangi.eta.ui.screens.settings.ExpertListScreen
+import io.github.mangi.eta.ui.screens.settings.MemoryDraftsScreen
 import io.github.mangi.eta.ui.screens.settings.UserChoiceScreen
 import io.github.mangi.eta.ui.screens.settings.PromptOverridesScreen
 import io.github.mangi.eta.ui.screens.settings.SkillAuditScreen
@@ -565,6 +566,9 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.Experts>(swipeDismiss = activeSwipeDismiss) {
                         ExpertListScreen(onBack = ::popRoute)
+                    }
+                    entry<AppRoute.MemoryDrafts>(swipeDismiss = activeSwipeDismiss) {
+                        MemoryDraftsScreen(onBack = ::popRoute)
                     }
                     entry<AppRoute.Skills>(swipeDismiss = activeSwipeDismiss) {
                         LaunchedEffect(Unit) {
