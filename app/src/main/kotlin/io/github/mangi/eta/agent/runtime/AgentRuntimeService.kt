@@ -110,6 +110,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
+        runCatching { io.github.mangi.eta.agent.overlay.panel.AgentTimelineWindow.start(this) }
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -157,6 +158,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onDestroy() {
+        runCatching { io.github.mangi.eta.agent.overlay.panel.AgentTimelineWindow.stop() }
         destroyed = true
         if (activeInstance === this) activeInstance = null
         localPrefsListener?.let { listener ->
