@@ -68,6 +68,7 @@ internal object AgentTimelineStore {
 
         when (event) {
             is AgentEvent.RunStarted -> {
+                io.github.mangi.eta.agent.tool.AgentTaskListStore.reset()
                 phase = "running"
                 add(Step("run", Kind.RUN, "开始执行", "工具 ${event.toolCount} 个，图片 ${event.initialImages} 张"))
             }

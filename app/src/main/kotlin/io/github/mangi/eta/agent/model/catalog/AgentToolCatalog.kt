@@ -24,6 +24,7 @@ internal object AgentToolCatalog {
             AgentContextAppToolCatalog.appendTo(tools)
             AgentInteractionToolCatalog.appendTo(tools)
             AgentExpertToolCatalog.appendTo(tools)
+            AgentTaskToolCatalog.appendTo(tools)
             AgentGestureToolCatalog.appendTo(tools)
             AgentTextSystemToolCatalog.appendTo(tools)
             AgentDeviceToolCatalog.appendTo(

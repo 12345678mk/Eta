@@ -44,6 +44,26 @@ internal fun HomeTimelineBar(modifier: Modifier = Modifier) {
             }
         }
     }
+    val tasks = io.github.mangi.eta.agent.tool.AgentTaskListStore.state
+    if (tasks.items.isNotEmpty()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = tasks.done.toString() + "/" + tasks.items.size + " 项",
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.primary,
+            )
+            Text(
+                text = "  · " + tasks.current.take(20),
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
     if (state.phase != "running" || state.steps.isEmpty()) return
 
     val lastStep = state.steps.lastOrNull() ?: return

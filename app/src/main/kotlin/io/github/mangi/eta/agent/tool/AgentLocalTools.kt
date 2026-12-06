@@ -254,6 +254,7 @@ internal class AgentLocalTools(
             when (toolCall.name) {
                 "ask_user" -> textResult(askUser(args))
                 "propose_expert" -> textResult(proposeExpert(args))
+                "update_task_list" -> textResult(updateTaskList(args))
                 "get_current_context" -> textResult(DeviceContextTool.current(context))
                 "search_apps" -> textResult(appLaunchTools.searchApps(args))
                 "launch_app" -> {
@@ -349,6 +350,28 @@ internal class AgentLocalTools(
                 result.copy(sensitive = true)
             }
         }
+
+    /** update_task_list：模型声明任务清单，写入内存供 UI 展示。 */
+    private fun updateTaskList(args: JSONObject): String {
+        val arr = args.optJSONArray("items") ?: return errorResult("MISSING_PARAM", "缺少 items")
+        val items = buildList {
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val title = item.optString("title").trim()
+                if (title.isEmpty()) continue
+                val status = item.optString("status").trim().ifBlank { "todo" }
+                add(AgentTaskListStore.Item(title = title.take(80), status = status))
+            }
+        }
+        if (items.isEmpty()) return errorResult("INVALID_ARGUMENT", "items 为空")
+        AgentTaskListStore.update(items)
+        val done = items.count { it.status == "done" }
+        return JSONObject()
+            .put("ok", true)
+            .put("total", items.size)
+            .put("done", done)
+            .toString()
+    }
 
     /** propose_expert：团长提议新专家；只落草稿，用户批准后才写入专家目录。 */
     private fun proposeExpert(args: JSONObject): String {
