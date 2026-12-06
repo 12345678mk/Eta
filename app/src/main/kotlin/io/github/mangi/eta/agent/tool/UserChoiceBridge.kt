@@ -24,6 +24,7 @@ internal object UserChoiceBridge {
         val options: List<Option>,
         val multiSelect: Boolean,
         val deadlineAt: Long,
+        val remembered: List<String> = emptyList(),
     )
 
     var pending by mutableStateOf<Pending?>(null)
@@ -43,6 +44,8 @@ internal object UserChoiceBridge {
         options: List<Option>,
         multiSelect: Boolean,
         timeoutMs: Long,
+        timeoutPolicy: String = "MODEL_DECIDES",
+        remembered: List<String> = emptyList(),
     ): String {
         if (options.isEmpty()) {
             return resultJson(ok = false, reason = "NO_OPTIONS", selections = emptyList(), custom = "").toString()
@@ -56,17 +59,31 @@ internal object UserChoiceBridge {
                 answer = resultJson(ok = false, reason = "SUPERSEDED", selections = emptyList(), custom = "")
                 previous.countDown()
             }
-            pending = Pending(requestId, question, options, multiSelect, deadline)
+            pending = Pending(requestId, question, options, multiSelect, deadline, remembered)
             latch = waitLatch
             answer = null
         }
-        val answered = waitLatch.await(timeoutMs.coerceAtLeast(1_000), TimeUnit.MILLISECONDS)
+        val effectiveTimeout = if (timeoutPolicy == "WAIT") {
+            (timeoutMs * 2).coerceAtMost(900_000L)
+        } else {
+            timeoutMs
+        }
+        val answered = waitLatch.await(effectiveTimeout.coerceAtLeast(1_000), TimeUnit.MILLISECONDS)
         val payload = synchronized(this) {
             val value = if (answered) answer else null
             pending = null
             latch = null
             answer = null
-            value ?: resultJson(ok = false, reason = "TIMEOUT", selections = emptyList(), custom = "")
+            value ?: when (timeoutPolicy) {
+                "DEFAULT_OPTION" -> resultJson(
+                    ok = true,
+                    reason = "TIMEOUT_DEFAULT",
+                    selections = listOf(options.first().id),
+                    custom = "",
+                    multi = multiSelect,
+                )
+                else -> resultJson(ok = false, reason = "TIMEOUT", selections = remembered, custom = "")
+            }
         }
         return payload.toString()
     }

@@ -372,11 +372,19 @@ internal class AgentLocalTools(
         val multi = args.optBoolean("multi_select", false)
         val timeoutSeconds = args.optInt("timeout_seconds", settings.timeoutSeconds)
             .coerceIn(15, 600)
+        val policy = settings.timeoutPolicy.name
+        val remembered = runCatching {
+            kotlinx.coroutines.runBlocking {
+                io.github.mangi.eta.data.datastore.SettingsDataStore.lookupChoiceHistory(question)
+            }
+        }.getOrElse { emptyList() }
         return UserChoiceBridge.request(
             question = question,
             options = options,
             multiSelect = multi,
             timeoutMs = timeoutSeconds * 1000L,
+            timeoutPolicy = policy,
+            remembered = remembered,
         )
     }
 

@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -41,6 +43,7 @@ internal object SettingsDataStore {
     private val NETWORK_PROXY_SETTINGS = stringPreferencesKey("network_proxy_settings_v1")
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
+    private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
     private val speechJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -237,6 +240,35 @@ internal object SettingsDataStore {
         ensureInitialized()
         dataStore.edit { it[EXPERT_DEFAULT] = id.trim() }
         cachedExpertId = id.trim()
+    }
+
+    /** 选项历史：问题 → 上次选中的选项 id 列表（最多保留 200 条）。 */
+    suspend fun recordChoiceHistory(question: String, selections: List<String>) {
+        if (question.isBlank() || selections.isEmpty()) return
+        ensureInitialized()
+        val key = question.trim().take(200)
+        dataStore.edit { prefs ->
+            val map = runCatching {
+                JSONObject(prefs[USER_CHOICE_HISTORY] ?: "{}")
+            }.getOrElse { JSONObject() }
+            map.put(key, JSONArray(selections))
+            if (map.length() > 200) {
+                val keys = map.keys().asSequence().toList().takeLast(200)
+                val trimmed = JSONObject()
+                keys.forEach { k -> trimmed.put(k, map.get(k)) }
+                prefs[USER_CHOICE_HISTORY] = trimmed.toString()
+            } else {
+                prefs[USER_CHOICE_HISTORY] = map.toString()
+            }
+        }
+    }
+
+    suspend fun lookupChoiceHistory(question: String): List<String> {
+        ensureInitialized()
+        val raw = dataStore.data.first()[USER_CHOICE_HISTORY] ?: return emptyList()
+        val map = runCatching { JSONObject(raw) }.getOrElse { return emptyList() }
+        val arr = map.optJSONArray(question.trim().take(200)) ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
     }
 
     fun userChoiceSettingsFlow(): Flow<UserChoiceSettings> {

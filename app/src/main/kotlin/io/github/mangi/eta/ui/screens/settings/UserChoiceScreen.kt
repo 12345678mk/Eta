@@ -42,7 +42,9 @@ internal fun UserChoiceScreen(
         .collectAsStateWithLifecycle(initialValue = UserChoiceSettings())
     var forceRefresh by remember { mutableStateOf(0) }
     val pending = UserChoiceBridge.pending
-    var selected by remember(pending?.requestId) { mutableStateOf(setOf<String>()) }
+    var selected by remember(pending?.requestId) {
+        mutableStateOf(pending?.remembered?.toSet() ?: emptySet())
+    }
     var custom by remember(pending?.requestId) { mutableStateOf("") }
 
     fun persist(next: UserChoiceSettings) {
@@ -80,6 +82,28 @@ internal fun UserChoiceScreen(
                         }
                         // 触发重组
                         forceRefresh = forceRefresh + 1
+                    },
+                )
+                BasicComponent(
+                    title = "超时策略",
+                    summary = when (settings.timeoutPolicy) {
+                        io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.MODEL_DECIDES ->
+                            "超时后由模型自行决定"
+                        io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.DEFAULT_OPTION ->
+                            "超时后自动选第一个选项"
+                        io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.WAIT ->
+                            "超时后继续等待（翻倍一次）"
+                    },
+                    onClick = {
+                        val next = when (settings.timeoutPolicy) {
+                            io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.MODEL_DECIDES ->
+                                io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.DEFAULT_OPTION
+                            io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.DEFAULT_OPTION ->
+                                io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.WAIT
+                            io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.WAIT ->
+                                io.github.mangi.eta.data.model.UserChoiceTimeoutPolicy.MODEL_DECIDES
+                        }
+                        persist(settings.copy(timeoutPolicy = next))
                     },
                 )
                 BasicComponent(
@@ -160,9 +184,15 @@ internal fun UserChoiceScreen(
                         Row {
                             BasicComponent(
                                 title = "提交选择",
-                                summary = "提交后模型继续执行",
+                                summary = "提交后模型继续执行，并记住这次选择",
                                 onClick = {
-                                    if (UserChoiceBridge.submit(selected.toList(), custom)) {
+                                    val chosen = selected.toList()
+                                    val question = pending.question
+                                    if (UserChoiceBridge.submit(chosen, custom)) {
+                                        kotlinx.coroutines.runBlocking {
+                                            io.github.mangi.eta.data.datastore.SettingsDataStore
+                                                .recordChoiceHistory(question, chosen)
+                                        }
                                         selected = emptySet()
                                         custom = ""
                                     }

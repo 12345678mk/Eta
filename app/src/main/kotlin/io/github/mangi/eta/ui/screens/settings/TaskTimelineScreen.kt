@@ -134,6 +134,20 @@ internal fun TaskTimelineScreen(
                                 },
                             )
                         }
+                        val meta = buildString {
+                            if (step.durationMs != null) append("耗时 ").append(step.durationMs / 1000.0).append("s")
+                            if (step.tokens > 0) {
+                                if (isNotBlank()) append(" · ")
+                                append("token ").append(step.tokens)
+                            }
+                        }
+                        if (meta.isNotBlank()) {
+                            Text(
+                                text = meta,
+                                fontSize = 10.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            )
+                        }
                         if (step.detail.isNotBlank()) {
                             Text(
                                 text = step.detail,

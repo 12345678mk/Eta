@@ -28,6 +28,8 @@ internal object AgentTimelineStore {
         val status: Status = Status.INFO,
         val round: Int = 0,
         val at: Long = System.currentTimeMillis(),
+        val tokens: Int = 0,
+        val durationMs: Long? = null,
     )
 
     data class State(
@@ -35,6 +37,7 @@ internal object AgentTimelineStore {
         val phase: String = "idle",
         val steps: List<Step> = emptyList(),
         val lastEventAt: Long = 0L,
+        val totalTokens: Int = 0,
     ) {
         fun stalled(now: Long = System.currentTimeMillis()): Boolean =
             phase == "running" && lastEventAt > 0 && now - lastEventAt > STALL_THRESHOLD_MS
@@ -101,8 +104,9 @@ internal object AgentTimelineStore {
             is AgentEvent.ToolFinished -> {
                 update("tool-${event.toolCallId}") {
                     it.copy(
-                        status = if (event.resultSummary.startsWith("{")) Status.OK else Status.OK,
+                        status = Status.OK,
                         detail = event.resultSummary.take(200),
+                        durationMs = (now - it.at).coerceAtLeast(0L),
                     )
                 }
             }
@@ -128,6 +132,18 @@ internal object AgentTimelineStore {
                         status = Status.INFO,
                     ),
                 )
+            }
+            is AgentEvent.UsageReceived -> {
+                val used = event.usage.inputTokens + event.usage.outputTokens
+                if (used > 0) {
+                    val lastIndex = steps.lastIndex
+                    if (lastIndex >= 0) {
+                        steps = steps.toMutableList().also { list ->
+                            list[lastIndex] = list[lastIndex].copy(tokens = list[lastIndex].tokens + used)
+                        }
+                    }
+                    state = state.copy(totalTokens = state.totalTokens + used)
+                }
             }
             is AgentEvent.RunFinished -> {
                 phase = "done"

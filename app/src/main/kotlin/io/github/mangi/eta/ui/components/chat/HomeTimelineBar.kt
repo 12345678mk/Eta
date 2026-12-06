@@ -1,0 +1,68 @@
+package io.github.mangi.eta.ui.components.chat
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.mangi.eta.agent.overlay.panel.AgentTimelineStore
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 首页迷你时间线：输入框上方一行，显示当前步骤 / 已用时 / 累计 token。
+ * 运行结束或无运行时自动隐藏，不占位。
+ */
+@Composable
+internal fun HomeTimelineBar(modifier: Modifier = Modifier) {
+    val state = AgentTimelineStore.state
+    var tick by remember { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(state.runId, state.phase) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            tick = System.currentTimeMillis()
+        }
+    }
+    if (state.phase != "running" || state.steps.isEmpty()) return
+
+    val lastStep = state.steps.lastOrNull() ?: return
+    val elapsed = ((tick.takeIf { it > 0 } ?: System.currentTimeMillis()) - lastStep.at) / 1000
+    val stall = state.stalled()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (stall) "疑似卡住 · " else "进行中 · ",
+            fontSize = 11.sp,
+            color = if (stall) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
+        )
+        Text(
+            text = lastStep.title.take(24) + "（" + elapsed + "s）",
+            fontSize = 11.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Text(
+            text = "  · 共 " + state.steps.size + " 步",
+            fontSize = 11.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        if (state.totalTokens > 0) {
+            Text(
+                text = "  · " + state.totalTokens + " tok",
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+}
