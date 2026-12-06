@@ -524,7 +524,12 @@ internal class AgentRuntimeRunExecutor(
                 extraSystemContext = listOfNotNull(
                     scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
                     activeExpert?.persona?.takeIf { it.isNotBlank() }
-                        ?.let { "<expert_role>\n" + it + "\n</expert_role>" },
+                        ?.let { persona ->
+                            val roster = teamRoster(activeExpert)
+                            "<expert_role>\n" + persona +
+                                (if (roster.isBlank()) "" else "\n\n" + roster) +
+                                "\n</expert_role>"
+                        },
                 ).joinToString("\n\n"),
                 toolFilter = combineToolFilters(
                     scheduledToolFilter,
@@ -664,7 +669,7 @@ internal class AgentRuntimeRunExecutor(
         if (allowed.isEmpty()) return null
         val always = setOf(
             "present_to_user", "ask_user", "memory_get", "memory_write",
-            "skills_list", "skills_read", "skills_read_resource",
+            "skills_list", "skills_read", "skills_read_resource", "subagent",
         )
         return { sourceTools ->
             JSONArray().also { filtered ->
@@ -674,6 +679,28 @@ internal class AgentRuntimeRunExecutor(
                     if (name in allowed || name in always) filtered.put(tool)
                 }
             }
+        }
+    }
+
+    /** 团队专家：把成员目录写进团长上下文，便于按适用场景分派。 */
+    private fun teamRoster(expert: io.github.mangi.eta.agent.expert.Expert): String {
+        if (expert.type != "team" || expert.members.isEmpty()) return ""
+        val members = expert.members.mapNotNull {
+            io.github.mangi.eta.agent.expert.ExpertCatalog.find(it)
+        }
+        if (members.isEmpty()) return ""
+        return buildString {
+            appendLine("<team_members>")
+            appendLine("你的团队（用 subagent 工具派发，subagent_type 填成员 id）：")
+            members.forEach { member ->
+                append("- ").append(member.id).append("（").append(member.displayName).append("）：")
+                append(member.description.ifBlank { "无描述" })
+                if (member.tools.isNotEmpty()) {
+                    append("；工具：").append(member.tools.joinToString(", "))
+                }
+                appendLine()
+            }
+            append("</team_members>")
         }
     }
 

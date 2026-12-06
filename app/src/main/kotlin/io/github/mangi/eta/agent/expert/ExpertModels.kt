@@ -12,6 +12,9 @@ internal data class Expert(
     val tools: Set<String> = emptySet(),
     val skills: Set<String> = emptySet(),
     val persona: String = "",
+    /** single = 单人专家；team = 团长（members 为成员专家 id）。 */
+    val type: String = "single",
+    val members: List<String> = emptyList(),
     val builtin: Boolean = true,
     val enabled: Boolean = true,
 )

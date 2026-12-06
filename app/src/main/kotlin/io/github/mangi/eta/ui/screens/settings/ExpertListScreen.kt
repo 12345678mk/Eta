@@ -55,6 +55,7 @@ internal fun ExpertListScreen(
     }
 
     val categories = listOf(
+        "team" to "团队",
         "dev" to "开发",
         "writing" to "写作",
         "life" to "生活",

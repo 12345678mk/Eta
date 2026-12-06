@@ -79,6 +79,8 @@ internal object ExpertCatalog {
             tools = tools,
             skills = skills,
             persona = parsed.body.trim(),
+            type = fm["type"]?.trim().orEmpty().ifBlank { "single" },
+            members = SkillParser.splitList(fm["members"]),
             builtin = builtin,
         )
     }
