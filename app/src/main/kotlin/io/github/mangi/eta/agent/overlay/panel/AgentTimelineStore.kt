@@ -134,7 +134,7 @@ internal object AgentTimelineStore {
                 )
             }
             is AgentEvent.UsageReceived -> {
-                val used = event.usage.inputTokens + event.usage.outputTokens
+                val used = (event.usage.inputTokens ?: 0) + (event.usage.outputTokens ?: 0)
                 if (used > 0) {
                     val lastIndex = steps.lastIndex
                     if (lastIndex >= 0) {
