@@ -111,6 +111,9 @@ internal object WebToolsSettingsRepository {
             searxngUrl = settings.searxng.url.trim(),
             searxngLanguage = settings.searxng.language.trim().ifBlank { "zh-CN" },
             searxngApiKey = credentials.searxngApiKey.trim(),
+            braveApiKey = credentials.braveApiKey.trim(),
+            serperApiKey = credentials.serperApiKey.trim(),
+            tavilyApiKey = credentials.tavilyApiKey.trim(),
         )
     }
 

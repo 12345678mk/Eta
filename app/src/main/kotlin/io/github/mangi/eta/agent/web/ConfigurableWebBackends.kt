@@ -24,6 +24,9 @@ internal data class WebToolsRuntimeConfig(
     val searxngUrl: String = "",
     val searxngLanguage: String = "zh-CN",
     val searxngApiKey: String = "",
+    val braveApiKey: String = "",
+    val serperApiKey: String = "",
+    val tavilyApiKey: String = "",
 )
 
 internal data class RemoteFetchedDocument(
@@ -406,6 +409,103 @@ internal object ConfigurableWebBackends {
             snippetField = "content",
             ensureActive = ensureActive,
         )
+    }
+
+    /** Brave Search API：GET /res/v1/web/search，需 X-Subscription-Token。 */
+    fun searchBrave(
+        transport: WebHttpTransport,
+        apiKey: String,
+        query: String,
+        maxResults: Int,
+        ensureActive: () -> Unit,
+    ): SearchPage {
+        validateLimit(maxResults)
+        val trimmed = validateQuery(query)
+        if (apiKey.isBlank()) throw WebSearchException("SEARCH_AUTH_REQUIRED", "Brave 搜索未配置 API Key")
+        val url = "https://api.search.brave.com/res/v1/web/search?q=" +
+            URLEncoder.encode(trimmed, "UTF-8") + "&count=" + maxResults.coerceIn(1, 10)
+        val response = transport.request(
+            rawUrl = url,
+            method = "GET",
+            headers = mapOf("Accept" to "application/json", "X-Subscription-Token" to apiKey),
+            body = null,
+            contentType = null,
+        )
+        requireSearchApiSuccess(response, "Brave")
+        if (response.truncated) throw WebRequestException("SEARCH_RESPONSE_TOO_LARGE", "Brave 响应过大")
+        val decoded = WebResponseDecoder.decode(response)
+        val root = runCatching { JSONTokener(decoded.text).nextValue() }.getOrElse {
+            throw WebSearchException("SEARCH_PARSE_FAILED", "Brave 返回非 JSON")
+        }
+        val array = resolveJsonPath(root, "web.results") as? JSONArray
+            ?: throw WebSearchException("SEARCH_PARSE_FAILED", "Brave 响应缺少 web.results")
+        return parseJsonSearchResults("brave", response.finalUrl, array, maxResults, emptySet(),
+            "title", "url", "description", ensureActive)
+    }
+
+    /** Serper.dev：POST /search，需 X-API-KEY。 */
+    fun searchSerper(
+        transport: WebHttpTransport,
+        apiKey: String,
+        query: String,
+        maxResults: Int,
+        ensureActive: () -> Unit,
+    ): SearchPage {
+        validateLimit(maxResults)
+        val trimmed = validateQuery(query)
+        if (apiKey.isBlank()) throw WebSearchException("SEARCH_AUTH_REQUIRED", "Serper 搜索未配置 API Key")
+        val body = JSONObject().put("q", trimmed).put("num", maxResults.coerceIn(1, 10))
+            .toString().toByteArray(Charsets.UTF_8)
+        val response = transport.request(
+            rawUrl = "https://google.serper.dev/search",
+            method = "POST",
+            headers = mapOf("Accept" to "application/json", "X-API-KEY" to apiKey),
+            body = body,
+            contentType = "application/json; charset=utf-8",
+        )
+        requireSearchApiSuccess(response, "Serper")
+        val decoded = WebResponseDecoder.decode(response)
+        val root = runCatching { JSONTokener(decoded.text).nextValue() }.getOrElse {
+            throw WebSearchException("SEARCH_PARSE_FAILED", "Serper 返回非 JSON")
+        }
+        val array = resolveJsonPath(root, "organic") as? JSONArray
+            ?: throw WebSearchException("SEARCH_PARSE_FAILED", "Serper 响应缺少 organic")
+        return parseJsonSearchResults("serper", response.finalUrl, array, maxResults, emptySet(),
+            "title", "link", "snippet", ensureActive)
+    }
+
+    /** Tavily：POST /search，api_key 放请求体。 */
+    fun searchTavily(
+        transport: WebHttpTransport,
+        apiKey: String,
+        query: String,
+        maxResults: Int,
+        ensureActive: () -> Unit,
+    ): SearchPage {
+        validateLimit(maxResults)
+        val trimmed = validateQuery(query)
+        if (apiKey.isBlank()) throw WebSearchException("SEARCH_AUTH_REQUIRED", "Tavily 搜索未配置 API Key")
+        val payload = JSONObject()
+            .put("api_key", apiKey)
+            .put("query", trimmed)
+            .put("max_results", maxResults.coerceIn(1, 10))
+            .put("search_depth", "basic")
+        val response = transport.request(
+            rawUrl = "https://api.tavily.com/search",
+            method = "POST",
+            headers = mapOf("Accept" to "application/json"),
+            body = payload.toString().toByteArray(Charsets.UTF_8),
+            contentType = "application/json; charset=utf-8",
+        )
+        requireSearchApiSuccess(response, "Tavily")
+        val decoded = WebResponseDecoder.decode(response)
+        val root = runCatching { JSONTokener(decoded.text).nextValue() }.getOrElse {
+            throw WebSearchException("SEARCH_PARSE_FAILED", "Tavily 返回非 JSON")
+        }
+        val array = resolveJsonPath(root, "results") as? JSONArray
+            ?: throw WebSearchException("SEARCH_PARSE_FAILED", "Tavily 响应缺少 results")
+        return parseJsonSearchResults("tavily", response.finalUrl, array, maxResults, emptySet(),
+            "title", "url", "content", ensureActive)
     }
 
     private fun parseJsonSearchResults(

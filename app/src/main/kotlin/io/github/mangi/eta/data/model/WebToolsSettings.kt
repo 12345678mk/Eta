@@ -5,9 +5,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal enum class WebToolBackend {
     BUILTIN,
+    BING,
+    SEARXNG,
+    BRAVE,
+    SERPER,
+    TAVILY,
     DEEPSEEK,
     CUSTOM,
-    SEARXNG,
 }
 
 @Serializable
@@ -70,7 +74,7 @@ internal data class CustomWebFetchConfig(
 
 @Serializable
 internal data class WebToolsSettings(
-    val searchBackend: WebToolBackend = WebToolBackend.BUILTIN,
+    val searchBackend: WebToolBackend = WebToolBackend.BING,
     val fetchBackend: WebToolBackend = WebToolBackend.BUILTIN,
     val deepSeek: DeepSeekWebConfig = DeepSeekWebConfig(),
     val customSearch: CustomWebSearchConfig = CustomWebSearchConfig(),
@@ -84,4 +88,7 @@ internal data class WebToolsCredentials(
     val customSearchApiKey: String = "",
     val customFetchApiKey: String = "",
     val searxngApiKey: String = "",
+    val braveApiKey: String = "",
+    val serperApiKey: String = "",
+    val tavilyApiKey: String = "",
 )

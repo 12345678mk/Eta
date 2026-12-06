@@ -88,7 +88,11 @@ internal class AgentWebTools(
     ): SearchPage {
         val candidates = LinkedHashSet<WebToolBackend>()
         candidates += config.searchBackend
+        candidates += WebToolBackend.BING
         if (config.searxngUrl.isNotBlank()) candidates += WebToolBackend.SEARXNG
+        if (config.braveApiKey.isNotBlank()) candidates += WebToolBackend.BRAVE
+        if (config.serperApiKey.isNotBlank()) candidates += WebToolBackend.SERPER
+        if (config.tavilyApiKey.isNotBlank()) candidates += WebToolBackend.TAVILY
         if (config.deepSeekApiKey.isNotBlank()) candidates += WebToolBackend.DEEPSEEK
         candidates += WebToolBackend.BUILTIN
         var lastFailure: Throwable? = null
@@ -97,6 +101,28 @@ internal class AgentWebTools(
             val page = try {
                 when (backend) {
                     WebToolBackend.BUILTIN -> searchBuiltIn(query, limit)
+                    WebToolBackend.BING -> searchBing(query, limit)
+                    WebToolBackend.BRAVE -> ConfigurableWebBackends.searchBrave(
+                        transport = transport,
+                        apiKey = config.braveApiKey,
+                        query = query,
+                        maxResults = limit,
+                        ensureActive = ::ensureActive,
+                    )
+                    WebToolBackend.SERPER -> ConfigurableWebBackends.searchSerper(
+                        transport = transport,
+                        apiKey = config.serperApiKey,
+                        query = query,
+                        maxResults = limit,
+                        ensureActive = ::ensureActive,
+                    )
+                    WebToolBackend.TAVILY -> ConfigurableWebBackends.searchTavily(
+                        transport = transport,
+                        apiKey = config.tavilyApiKey,
+                        query = query,
+                        maxResults = limit,
+                        ensureActive = ::ensureActive,
+                    )
                     WebToolBackend.DEEPSEEK -> ConfigurableWebBackends.searchDeepSeek(
                         transport = transport,
                         baseUrl = config.deepSeekBaseUrl,
@@ -135,6 +161,19 @@ internal class AgentWebTools(
             ?: WebSearchException("SEARCH_FAILED", "所有搜索后端均不可用，请检查网络或后端配置")
     }
 
+    private fun searchBing(query: String, limit: Int): SearchPage {
+        val url = BingWebSearch.searchUrl(query, limit)
+        val response = transport.get(url)
+        if (response.truncated) {
+            throw WebRequestException("SEARCH_RESPONSE_TOO_LARGE", "必应搜索页面超过大小限制")
+        }
+        val decoded = WebResponseDecoder.decode(response)
+        if (decoded.lossy) {
+            throw WebRequestException("SEARCH_ENCODING_ERROR", "必应搜索页面无法可靠解码")
+        }
+        return BingWebSearch.parse(decoded.text, response.finalUrl, limit, ::ensureActive)
+    }
+
     private fun searchBuiltIn(query: String, limit: Int): SearchPage {
         val url = PublicWebSearch.searchUrl(query, limit)
         val response = transport.get(url)
@@ -159,7 +198,8 @@ internal class AgentWebTools(
             val validatedUrl = WebHttpTransport.validateUrl(rawUrl).toString()
             val config = runtimeConfig()
             snapshot = when (config.fetchBackend) {
-                WebToolBackend.BUILTIN, WebToolBackend.SEARXNG -> fetchLocalSnapshot(validatedUrl)
+                WebToolBackend.BUILTIN, WebToolBackend.BING, WebToolBackend.SEARXNG,
+                WebToolBackend.BRAVE, WebToolBackend.SERPER, WebToolBackend.TAVILY -> fetchLocalSnapshot(validatedUrl)
                 WebToolBackend.DEEPSEEK, WebToolBackend.CUSTOM -> {
                     val remoteProvider = if (config.fetchBackend == WebToolBackend.DEEPSEEK) "deepseek" else "custom"
                     try {

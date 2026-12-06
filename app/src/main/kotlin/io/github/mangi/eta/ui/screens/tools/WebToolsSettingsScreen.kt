@@ -116,6 +116,14 @@ internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
                 CustomSearchSection(store)
             }
         }
+        if (settings.searchBackend == WebToolBackend.BRAVE ||
+            settings.searchBackend == WebToolBackend.SERPER ||
+            settings.searchBackend == WebToolBackend.TAVILY
+        ) {
+            item(key = "search_api_key") {
+                SearchApiKeySection(store)
+            }
+        }
         if (settings.searchBackend == WebToolBackend.SEARXNG) {
             item(key = "searxng") {
                 SearxngSection(store)
@@ -397,21 +405,66 @@ private fun ExpandableHeaderRow(
 
 @Composable
 private fun WebToolBackend.searchLabel(): String = when (this) {
-    WebToolBackend.BUILTIN -> "DuckDuckGo"
+    WebToolBackend.BING -> "必应（免 key）"
+    WebToolBackend.SEARXNG -> "SearXNG"
+    WebToolBackend.BRAVE -> "Brave"
+    WebToolBackend.SERPER -> "Serper"
+    WebToolBackend.TAVILY -> "Tavily"
     WebToolBackend.DEEPSEEK -> stringResource(R.string.web_tools_backend_deepseek)
     WebToolBackend.CUSTOM -> stringResource(R.string.web_tools_backend_custom)
-    WebToolBackend.SEARXNG -> "SearXNG"
+    WebToolBackend.BUILTIN -> "DuckDuckGo（备用）"
 }
 
 @Composable
 private fun WebToolBackend.fetchLabel(): String = stringResource(
     when (this) {
         WebToolBackend.BUILTIN -> R.string.web_tools_backend_builtin
+        WebToolBackend.BING -> R.string.web_tools_backend_builtin
+        WebToolBackend.SEARXNG -> R.string.web_tools_backend_builtin
+        WebToolBackend.BRAVE -> R.string.web_tools_backend_builtin
+        WebToolBackend.SERPER -> R.string.web_tools_backend_builtin
+        WebToolBackend.TAVILY -> R.string.web_tools_backend_builtin
         WebToolBackend.DEEPSEEK -> R.string.web_tools_backend_deepseek
         WebToolBackend.CUSTOM -> R.string.web_tools_backend_custom
-        WebToolBackend.SEARXNG -> R.string.web_tools_backend_builtin
     },
 )
+
+@Composable
+private fun SearchApiKeySection(store: WebToolsSettingsStore) {
+    val settings = store.settings
+    val credentials = store.credentials
+    Column {
+        WebSectionGroup(title = "API Key") {
+            WebToolsFieldColumn {
+                if (settings.searchBackend == WebToolBackend.BRAVE) {
+                    SettingsTextField(
+                        label = "Brave Search API Key",
+                        value = credentials.braveApiKey,
+                        secret = true,
+                        onChange = { store.editCredentials(credentials.copy(braveApiKey = it.trim())) },
+                    )
+                }
+                if (settings.searchBackend == WebToolBackend.SERPER) {
+                    SettingsTextField(
+                        label = "Serper API Key",
+                        value = credentials.serperApiKey,
+                        secret = true,
+                        onChange = { store.editCredentials(credentials.copy(serperApiKey = it.trim())) },
+                    )
+                }
+                if (settings.searchBackend == WebToolBackend.TAVILY) {
+                    SettingsTextField(
+                        label = "Tavily API Key",
+                        value = credentials.tavilyApiKey,
+                        secret = true,
+                        onChange = { store.editCredentials(credentials.copy(tavilyApiKey = it.trim())) },
+                    )
+                }
+            }
+        }
+        WebToolsNote("免费额度：Brave 2000 次/月 · Serper 2500 次一次性 · Tavily 1000 次/月")
+    }
+}
 
 @Composable
 private fun SearxngSection(store: WebToolsSettingsStore) {

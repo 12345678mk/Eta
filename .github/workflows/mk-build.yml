@@ -192,6 +192,19 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         uses: ./.github/actions/setup-build
 
+      - name: 缓存 Gradle 与 NDK 产物
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            app/.cxx
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+
       - name: 还原发布证书
         if: steps.check.outputs.skip != 'true'
         env:
@@ -212,7 +225,7 @@ jobs:
           ETA_RELEASE_KEY_ALIAS: ${{ secrets.ETA_RELEASE_KEY_ALIAS }}
           ETA_RELEASE_KEY_PASSWORD: ${{ secrets.ETA_RELEASE_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease 2>&1 | tee build.log
+          ./gradlew --no-daemon --no-configuration-cache --build-cache --parallel :app:assembleRelease 2>&1 | tee build.log
           shopt -s nullglob
           apks=(app/build/outputs/apk/release/Eta-v*.apk)
           [ ${#apks[@]} -eq 1 ] || { echo "::error::Release APK 数量异常（${#apks[@]}）"; exit 1; }
@@ -281,8 +294,10 @@ jobs:
     if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
+      - name: 检出代码（全历史 + tags）
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 下载构建产物
         uses: actions/download-artifact@v4
@@ -301,6 +316,27 @@ jobs:
           echo "apk=$APK_PATH" >> "$GITHUB_OUTPUT"
           echo "目标: $UPSTREAM -> $VERSION_NAME"
 
+      - name: 生成发布说明
+        id: notes
+        run: |
+          VN="${{ steps.meta.outputs.version_name }}"
+          PREV=$(git describe --tags --abbrev=0 --exclude="v$VN" HEAD 2>/dev/null || true)
+          {
+            echo "基于上游 ${{ steps.meta.outputs.upstream }} 构建，版本 $VN。"
+            echo
+            if [ -n "$PREV" ]; then
+              echo "### 本版变更（$PREV..HEAD）"
+              git log --no-merges --pretty="- %s" "$PREV..HEAD" | head -40
+            else
+              echo "### 本版变更"
+              git log --no-merges --pretty="- %s" -20 HEAD
+            fi
+            echo
+            echo "versionCode: ${{ steps.meta.outputs.version_code }}"
+          } > notes.md
+          cat notes.md
+          echo "path=notes.md" >> "$GITHUB_OUTPUT"
+
       - name: 发布 Release（重试 + 退避）
         id: publish
         env:
@@ -311,14 +347,11 @@ jobs:
           APK="$(find dist -name 'Eta-v*.apk' | head -1)"
           APK_NAME="$(basename "$APK")"
           EXCL="${{ steps.meta.outputs.exclude }}"
-          NOTES="基于上游 ${{ steps.meta.outputs.upstream }} 构建的 Eta 改版。${EXCL:+
-          已排除功能组：$EXCL}
-          versionCode: ${{ steps.meta.outputs.version_code }}"
           ok=0
           for delay in 0 10 30 60; do
             [ "$delay" -gt 0 ] && sleep "$delay"
             if gh release create "$TAG" "dist/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-                 --title "Eta MK $VN" --notes "$NOTES" --latest; then ok=1; break; fi
+                 --title "Eta MK $VN" --notes-file "${{ steps.notes.outputs.path }}" --latest; then ok=1; break; fi
             if gh release upload "$TAG" "dist/$APK_NAME" --repo "$GITHUB_REPOSITORY" --clobber; then ok=1; break; fi
             echo "::warning::发布失败，${delay}s 退避后重试"
           done
