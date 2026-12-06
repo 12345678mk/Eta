@@ -209,7 +209,10 @@ internal fun AgentAppShell(
         }
     } else {
         ChatImagePreviewHost(modifier = modifier) {
-            shellContent()
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                shellContent()
+                io.github.mangi.eta.ui.components.chat.FloatingTaskPanel()
+            }
         }
     }
 }
