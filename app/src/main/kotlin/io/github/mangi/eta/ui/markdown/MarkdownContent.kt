@@ -203,7 +203,15 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
             scope = scope,
             modifier = Modifier.semantics { heading() },
         )
-        is MarkdownCode -> MarkdownCodeBlock(block, scope)
+        is MarkdownCode -> {
+            val lang = block.language?.lowercase()
+            val rich = if (lang != null && lang in RichBlocks.languages) {
+                RichBlocks.Render(lang, block.text.text)
+            } else {
+                false
+            }
+            if (!rich) MarkdownCodeBlock(block, scope)
+        }
         is MarkdownMath -> MarkdownDisplayMathBlock(
             block = block,
             style = scope.style,
