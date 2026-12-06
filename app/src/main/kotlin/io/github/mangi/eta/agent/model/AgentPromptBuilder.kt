@@ -226,6 +226,13 @@ internal object AgentPromptBuilder {
                 }
                 appendLine("</memory_core>")
             }
+            if (context.relevantContent.isNotBlank()) {
+                appendLine()
+                appendLine("<memory_relevant>")
+                appendLine("以下记忆条目与当前任务相关，可直接使用；不确定时再用 memory_get 核对。")
+                appendLine(context.relevantContent)
+                appendLine("</memory_relevant>")
+            }
             if (context.headingIndex.isNotBlank()) {
                 appendLine()
                 appendLine("<memory_headings>")

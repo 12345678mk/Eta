@@ -207,6 +207,8 @@ internal class AgentRuntimeRunExecutor(
                         conversationId = conversationId,
                         snapshot = AgentMemoryRepository.snapshot(),
                         contextWindow = request.config.contextWindow,
+                        query = (request.prompt + "\n" +
+                            request.history.takeLast(3).joinToString("\n") { it.content.take(200) }).trim(),
                     )
                 }.getOrElse { throwable ->
                     AndroidAgentLogger.warnThrottled("agent_memory_context_failed") {

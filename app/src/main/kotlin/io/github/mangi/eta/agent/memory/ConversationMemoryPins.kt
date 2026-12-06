@@ -27,14 +27,19 @@ internal object ConversationMemoryPins {
     }
 
     @Synchronized
-    fun contextFor(conversationId: String?, snapshot: AgentMemorySnapshot, contextWindow: Int?): AgentMemoryContext {
-        if (conversationId != null) {
+    fun contextFor(
+        conversationId: String?,
+        snapshot: AgentMemorySnapshot,
+        contextWindow: Int?,
+        query: String = "",
+    ): AgentMemoryContext {
+        if (conversationId != null && query.isBlank()) {
             val pin = pins[conversationId]
             if (pin != null && pin.knownRevision == snapshot.revision && pin.contextWindow == contextWindow) {
                 return pin.context
             }
         }
-        val context = AgentMemoryContextBuilder.build(snapshot, contextWindow)
+        val context = AgentMemoryContextBuilder.build(snapshot, contextWindow, query)
         if (conversationId != null) pins[conversationId] = Pin(context, contextWindow, snapshot.revision)
         return context
     }
