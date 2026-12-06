@@ -359,6 +359,12 @@ internal object AgentMemoryRepository {
         return store.replaceAll(content)
     }
 
+    /** 带版本校验的整份替换：revision 不匹配时返回 Conflict，不覆盖新改动。 */
+    fun replaceAllIfRevision(content: String, revision: String): AgentMemoryWriteResult {
+        ensureInitialized()
+        return store.replaceAllIfRevision(content, revision)
+    }
+
     fun enabledFlow(): Flow<Boolean> = SettingsDataStore.memoryEnabledFlow()
 
     suspend fun isEnabled(): Boolean = SettingsDataStore.settings().memoryEnabled

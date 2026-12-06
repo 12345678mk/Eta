@@ -127,8 +127,12 @@ internal class AgentRuntimeRunExecutor(
             val availableSkills = skillIndexService.listInstalledSkills()
                 .filter { SkillCompatibilityChecker.evaluate(it).available }
             // 专家：全局默认专家决定人设、工具白名单与可用技能集合
+            val boundConversationId = request.handoff
+                ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
+                ?.payload
+                ?.takeIf { it.isNotBlank() }
             val boundExpertId = runCatching {
-                runBlocking { SettingsDataStore.expertForConversation(conversationId) }
+                runBlocking { SettingsDataStore.expertForConversation(boundConversationId) }
             }.getOrDefault("")
             val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog.find(
                 boundExpertId.ifBlank { SettingsDataStore.cachedDefaultExpertId() },
@@ -749,3 +753,6 @@ internal class AgentRuntimeRunExecutor(
         }
     }
 }
+
+/** 触发记忆草稿的关键词；命中后只生成待确认草稿。 */
+private val MEMORY_SIGNAL = Regex("记住|以后都|我的偏好|别忘了|记一下|以后不要")
