@@ -1,0 +1,264 @@
+{
+  "skills": [
+    {
+      "id": "app-ops",
+      "name": "app-ops",
+      "description": "App 运维：安装、卸载、权限、清缓存、清残留、模块状态检查的标准流程。",
+      "assetPath": "builtin_skills/app-ops",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "audio-transcribe",
+      "name": "audio-transcribe",
+      "description": "语音转写与纪要：录音转文字、分段、纠错、摘要、待办提取。",
+      "assetPath": "builtin_skills/audio-transcribe",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "backup-restore",
+      "name": "backup-restore",
+      "description": "备份与回灌：tar + chown + SELinux 修正的可逆流程。",
+      "assetPath": "builtin_skills/backup-restore",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "code-on-phone",
+      "name": "code-on-phone",
+      "description": "在手机 Linux 环境里跑代码：装依赖、编译、执行脚本、看日志。",
+      "assetPath": "builtin_skills/code-on-phone",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "context-memory",
+      "name": "context-memory",
+      "description": "记忆写入规范：只存长期有用的事实，临时信息不进记忆。",
+      "assetPath": "builtin_skills/context-memory",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "data-analysis",
+      "name": "data-analysis",
+      "description": "数据分析：先对齐口径，真实计算，交叉验证，给结论与建议。",
+      "assetPath": "builtin_skills/data-analysis",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "debugging-playbook",
+      "name": "debugging-playbook",
+      "description": "排错：崩溃、报错、行为不符预期时用，先证据后假设。",
+      "assetPath": "builtin_skills/debugging-playbook",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "dev-god",
+      "name": "dev-god",
+      "description": "编程落地：接手陌生代码库，定位、修、重构、联调，用证据验收。",
+      "assetPath": "builtin_skills/dev-god",
+      "hasScripts": false,
+      "hasReferences": true,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "device-audit",
+      "name": "device-audit",
+      "description": "设备体检：存储、耗电、后台、权限、残留目录一次看清，给可执行结论。",
+      "assetPath": "builtin_skills/device-audit",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "emotional-support",
+      "name": "emotional-support",
+      "description": "情绪陪伴：先接住情绪，再谈事；不评判、不急着给建议。",
+      "assetPath": "builtin_skills/emotional-support",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "healthy-routine",
+      "name": "healthy-routine",
+      "description": "作息饮食运动：从最小可行改变开始，讲依据，守医学边界。",
+      "assetPath": "builtin_skills/healthy-routine",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "life-admin",
+      "name": "life-admin",
+      "description": "办事清单与比价：拆成可勾选项，关键信息查证来源。",
+      "assetPath": "builtin_skills/life-admin",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "network-diag",
+      "name": "network-diag",
+      "description": "网络诊断：DNS、代理、中转站、连通性、速度，逐层排查。",
+      "assetPath": "builtin_skills/network-diag",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "notification-triage",
+      "name": "notification-triage",
+      "description": "通知清理：读取、归类、摘要、批量处理，重要项单独提。",
+      "assetPath": "builtin_skills/notification-triage",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "ocr-translate",
+      "name": "ocr-translate",
+      "description": "截图取字与翻译：截屏、裁剪、OCR、纠错、翻译、结构化。",
+      "assetPath": "builtin_skills/ocr-translate",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "office-document",
+      "name": "office-document",
+      "description": "办公文书：周报、总结、汇报、通知、纪要、邮件，按文体模板成稿。",
+      "assetPath": "builtin_skills/office-document",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "phone-automation",
+      "name": "phone-automation",
+      "description": "手机操作：点击、滑动、输入、截图、返回、等待，按\"看→判→动→验\"执行。",
+      "assetPath": "builtin_skills/phone-automation",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "privacy-guard",
+      "name": "privacy-guard",
+      "description": "外发前脱敏：手机号、地址、密钥、截图隐私区，先遮再发。",
+      "assetPath": "builtin_skills/privacy-guard",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "prompt-engineering",
+      "description": "提示词调优：改系统提示、技能描述、触发词，让 Agent 更听话。",
+      "assetPath": "builtin_skills/prompt-engineering",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "relationship-communication",
+      "name": "relationship-communication",
+      "description": "沟通梳理：把事实、感受、需求分开，把指责改写成具体表达。",
+      "assetPath": "builtin_skills/relationship-communication",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "research-report",
+      "name": "research-report",
+      "description": "调研：多源交叉验证，结论先行，出处可核对。",
+      "assetPath": "builtin_skills/research-report",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "skill-creator",
+      "name": "skill-creator",
+      "description": "创建与优化 Skills 的工作流指南；当用户需要新增技能或改进现有技能时使用。",
+      "assetPath": "builtin_skills/skill-creator",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "skill-installer",
+      "name": "skill-installer",
+      "description": "从受信任的 curated 目录或公共 GitHub 仓库发现并安装 Skills；任务需要扩展能力或调用 $skill-installer 时使用。",
+      "assetPath": "builtin_skills/skill-installer",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "spreadsheet-processing",
+      "name": "spreadsheet-processing",
+      "description": "表格清洗汇总：先勘察数据，脚本批处理，结果核对。",
+      "assetPath": "builtin_skills/spreadsheet-processing",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "technical-writing",
+      "name": "technical-writing",
+      "description": "技术文档：README、API、使用指南、变更说明，面向任务写。",
+      "assetPath": "builtin_skills/technical-writing",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    },
+    {
+      "id": "trip-planning",
+      "name": "trip-planning",
+      "description": "行程规划：按地理分区排路线，留白，预算给区间。",
+      "assetPath": "builtin_skills/trip-planning",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
+    }
+  ]
+}

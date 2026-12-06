@@ -1,0 +1,103 @@
+name: upstream-gate
+# 上游巡逻门禁：只盯 release tag，不盯 commit。
+# 纯修复版 → 自动触发 mk-build；含功能 → 开裁决 issue + Server酱，等你在 issue 里敲命令。
+# 自有构建逻辑全部在 mk-build.yml，本文件不改动上游任何东西。
+
+on:
+  schedule:
+    - cron: "0 22 * * *"     # 每天北京 06:00
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: upstream-gate
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: Mangi-11/Eta
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 拉取上游最新 release 并分类
+        id: cls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$UPSTREAM/releases?per_page=30" > /tmp/rels.json
+          TAG=$(python3 -c "import json;d=json.load(open('/tmp/rels.json'));r=[x for x in d if not x.get('draft')];print(r[0]['tag_name'] if r else '')")
+          [ -n "$TAG" ] || { echo "::error::上游无可用 release"; exit 0; }
+          LAST=$(cat last_seen_release.txt 2>/dev/null || echo none)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "$TAG" = "$LAST" ]; then
+            echo "verdict=none" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -c 'import json,sys;d=json.load(open("/tmp/rels.json"));rel=[x for x in d if x["tag_name"]==sys.argv[1]][0];print(rel.get("body") or "")' "$TAG" > /tmp/body.md
+          python3 scripts/classify_upstream.py notes /tmp/body.md \
+            --json /tmp/verdict.json --bug-md /tmp/bugs.md --feat-md /tmp/feats.md
+          VERDICT=$(python3 -c "import json;print(json.load(open('/tmp/verdict.json'))['verdict'])")
+          echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+
+          git config user.name "upstream-gate"
+          git config user.email "actions@localhost"
+          echo "$TAG" > last_seen_release.txt
+          git add last_seen_release.txt
+          git commit -qm "watch: seen upstream $TAG" && git push -q origin HEAD:main || true
+
+          if [ "$VERDICT" = "all_bug" ]; then
+            printf '{"ref":"main","inputs":{"upstream_ref":"%s","exclude_groups":"","issue_number":""}}' "$TAG" > /tmp/dispatch.json
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/mk-build.yml/dispatches" \
+              --input /tmp/dispatch.json
+          else
+            {
+              echo "上游 release \`$TAG\` 含功能变更，等待裁决。"
+              echo
+              echo "TAG: $TAG"
+              echo
+              echo "## 🐛 Bug 修复（approve 后自动包含）"
+              cat /tmp/bugs.md
+              echo
+              echo "## ✨ 功能变更（默认包含，可按组排除）"
+              cat /tmp/feats.md
+              echo
+              echo "## 裁决（在本 issue 下评论，仅仓库所有者生效）"
+              echo "- \`/approve\` —— 全量合入并构建发布"
+              echo "- \`/approve exclude=skill-engine,ui-settings\` —— 合入但排除指定功能组（组名见 ✨ 行首 \`[组名]\`）"
+              echo "- \`/skip\` —— 跳过这个版本"
+              echo
+              echo "> 排除组会把对应文件回滚到上个已构建版本，构建失败则放弃发布并通知，不会自动发布坏包。"
+            } > /tmp/issue_body.md
+            NUM=$(gh issue list --state open --label upstream-pending --json number -q '.[0].number' || true)
+            if [ -n "$NUM" ]; then
+              gh issue edit "$NUM" --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md
+            else
+              gh issue create --label upstream-pending \
+                --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md \
+                || gh issue create --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md
+            fi
+          fi
+
+      - name: 通知 Server酱
+        if: always()
+        env:
+          SERVERCHAN: ${{ secrets.SERVERCHAN }}
+          VERDICT: ${{ steps.cls.outputs.verdict }}
+          TAG: ${{ steps.cls.outputs.tag }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$VERDICT" in
+            none) TITLE="✅ Eta 上游巡逻：无新版本"; DESP="上游 release 无更新，未构建。";;
+            all_bug) TITLE="🐛 上游 $TAG 纯修复版，已触发自动构建"; DESP="release notes 全部为修复类，已自动进入门禁构建。[运行详情](${RUN_URL})";;
+            has_feature) TITLE="⏸ 上游 $TAG 含新功能，待你裁决"; DESP="已开 issue 列出功能组。评论 /approve、/approve exclude=组、/skip 决定。[去裁决](https://github.com/${{ github.repository }}/issues)";;
+            *) TITLE="❌ Eta 上游巡逻失败"; DESP="upstream-gate 执行出错。[查看日志](${RUN_URL})";;
+          esac
+          curl -s -X POST "https://sctapi.ftqq.com/${SERVERCHAN}.send" \
+            --data-urlencode "title=$TITLE" --data-urlencode "desp=$DESP" -o /dev/null

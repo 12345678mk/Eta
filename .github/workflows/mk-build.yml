@@ -1,0 +1,352 @@
+name: mk-build
+# Eta 改版门禁构建：上游 tag 合入 → 可选功能组排除 → 版本号自动递增 → 签名构建 → 发布 → Server酱。
+# 触发：upstream-gate 自动 dispatch / 裁决 issue 的 /approve / 手动 workflow_dispatch。
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "上游 tag（如 v4.0.0）或 main"
+        required: false
+        default: "main"
+      exclude_groups:
+        description: "排除的功能组，逗号分隔（如 skill-engine,ui-settings）"
+        required: false
+        default: ""
+      issue_number:
+        description: "来源裁决 issue 编号（可空）"
+        required: false
+        default: ""
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: mk-build
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: Mangi-11/Eta
+
+jobs:
+  gate:
+    if: github.event_name == 'issue_comment' && github.event.issue.state == 'open' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    outputs:
+      dispatch: ${{ steps.cmd.outputs.dispatch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 解析裁决命令
+        id: cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          [ "${{ github.event.comment.user.login }}" = "$OWNER" ] || { echo "非仓库所有者，忽略"; exit 0; }
+          NUM=${{ github.event.issue.number }}
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUM" -q '.labels[].name' | grep -qx upstream-pending \
+            || { echo "issue 无 upstream-pending 标签，忽略"; exit 0; }
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUM" -q '.body' \
+            | grep -oP '^TAG: \K\S+' | head -1)
+          [ -n "$TAG" ] || { echo "::error::issue 正文缺 TAG 行"; exit 0; }
+
+          case "$COMMENT" in
+            /skip*)
+              gh issue close "$NUM" -r "not planned"
+              echo "$TAG" >> skipped_releases.txt
+              git config user.name "mk-gate"; git config user.email "actions@localhost"
+              git add skipped_releases.txt
+              git commit -qm "skip upstream $TAG" && git push -q origin HEAD:main || true
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUM/comments" \
+                -f body="已跳过 $TAG。后续上游版本不受影响。"
+              echo "dispatch=false" >> "$GITHUB_OUTPUT"
+              ;;
+            /approve*)
+              EXCL=$(printf '%s' "$COMMENT" | grep -oP 'exclude=\K[^ ]+' || true)
+              {
+                echo "dispatch=true"
+                echo "tag=$TAG"
+                echo "exclude=$EXCL"
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "未识别命令（/approve、/approve exclude=组、/skip），忽略"
+              ;;
+          esac
+
+      - name: 触发门禁构建
+        if: steps.cmd.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '{"ref":"main","inputs":{"upstream_ref":"%s","exclude_groups":"%s","issue_number":"%s"}}' \
+            "${{ steps.cmd.outputs.tag }}" "${{ steps.cmd.outputs.exclude }}" "${{ github.event.issue.number }}" > /tmp/dispatch.json
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/mk-build.yml/dispatches" \
+            --input /tmp/dispatch.json
+
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码（全历史 + tags）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: 计算目标与跳过判断
+        id: check
+        run: |
+          TARGET="${{ inputs.upstream_ref }}"
+          [ -n "$TARGET" ] || TARGET="main"
+          EXCL="${{ inputs.exclude_groups }}"
+          LAST=$(cat last_built_release.txt 2>/dev/null || echo none)
+          SKIPPED=$(tr '\n' ' ' < skipped_releases.txt 2>/dev/null || true)
+          if [ "$TARGET" != "main" ] && [ "$TARGET" = "$LAST" ] && [ -z "$EXCL" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$SKIPPED" | grep -qw "$TARGET"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "exclude=$EXCL" >> "$GITHUB_OUTPUT"
+          echo "last=$LAST" >> "$GITHUB_OUTPUT"
+          echo "目标: $TARGET  排除组: ${EXCL:-无}  上次构建: $LAST"
+
+      - name: 合入上游 tag
+        id: merge
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          TARGET="${{ steps.check.outputs.target }}"
+          git config user.name "mk-build"; git config user.email "actions@localhost"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          if [ "$TARGET" = "main" ]; then
+            git fetch -q upstream main
+            MERGE_TARGET="upstream/main"
+          else
+            git fetch -q upstream "refs/tags/$TARGET:refs/tags/upstream-$TARGET" \
+              || { echo "::error::上游 tag 不存在: $TARGET"; exit 1; }
+            MERGE_TARGET="refs/tags/upstream-$TARGET"
+          fi
+          if ! git merge --no-ff -m "sync upstream $TARGET" "$MERGE_TARGET" 2>&1 | tee merge.log; then
+            echo "::error::与上游 $TARGET 合并冲突，需人工或智能体分析"
+            exit 1
+          fi
+          echo "merged=1" >> "$GITHUB_OUTPUT"
+
+      - name: 排除功能组（回滚到上次构建版本）
+        if: steps.check.outputs.skip != 'true' && steps.check.outputs.exclude != ''
+        run: |
+          TARGET="${{ steps.check.outputs.target }}"
+          EXCL="${{ steps.check.outputs.exclude }}"
+          PREV=$(cat last_built_release.txt 2>/dev/null || echo none)
+          if [ "$PREV" = "none" ]; then
+            echo "::warning::尚无上次构建基线，跳过排除（首次构建不排除）"
+            exit 0
+          fi
+          git diff --name-only "$PREV" HEAD > /tmp/changed_paths.txt || true
+          python3 scripts/classify_upstream.py map-paths /tmp/changed_paths.txt > /tmp/groups.json
+          python3 -c 'import json,sys;excl={g.strip() for g in sys.argv[1].split(",") if g.strip()};d=json.load(open("/tmp/groups.json"));[print(p) for g in d.get("groups",{}) if g in excl for p in d["groups"][g]]' "$EXCL" > /tmp/exclude_paths.txt
+          if [ -s /tmp/exclude_paths.txt ]; then
+            xargs -a /tmp/exclude_paths.txt git checkout "$PREV" --
+            git add -A
+            git commit -qm "exclude feature groups: $EXCL (rollback to $PREV)" || true
+            echo "✅ 已排除功能组: $EXCL"
+          else
+            echo "::warning::排除组在 $PREV..$TARGET 差异中未命中文件，按不排除继续"
+          fi
+
+      - name: 自动递增 versionCode / versionName
+        id: ver
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          TARGET="${{ steps.check.outputs.target }}"
+          if [ "$TARGET" = "main" ]; then
+            SRC="upstream/main"
+          else
+            SRC="refs/tags/upstream-$TARGET"
+          fi
+          # 从上游基线读取版本，不受上一次构建回写影响
+          UP_VN=$(git show "$SRC:app/build.gradle.kts" | sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' | head -1)
+          UP_VC=$(git show "$SRC:app/build.gradle.kts" | sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' | head -1)
+          LASTVC=$(cat last_built_version_code.txt 2>/dev/null || echo 0)
+          VC=$(( UP_VC + ${{ github.run_number }} ))
+          if [ "$LASTVC" -ge "$VC" ]; then VC=$(( LASTVC + 1 )); fi
+          VN="${UP_VN}-mk${{ github.run_number }}"
+          sed -i "s/versionCode = [0-9][0-9]*/versionCode = $VC/" app/build.gradle.kts
+          sed -i "s/versionName = \"[^\"]*\"/versionName = \"$VN\"/" app/build.gradle.kts
+          echo "version_name=$VN" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VC" >> "$GITHUB_OUTPUT"
+          echo "构建版本: $VN (versionCode $VC)，上游版本 $UP_VN/$UP_VC"
+
+      - name: 配置构建环境
+        if: steps.check.outputs.skip != 'true'
+        uses: ./.github/actions/setup-build
+
+      - name: 还原发布证书
+        if: steps.check.outputs.skip != 'true'
+        env:
+          ETA_RELEASE_KEYSTORE_BASE64: ${{ secrets.ETA_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ETA_RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::缺少 ETA_RELEASE_KEYSTORE_BASE64，请在 Actions Secrets 配置签名。"
+            exit 1
+          fi
+          printf '%s' "$ETA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/eta-release.jks"
+
+      - name: 构建 Release APK
+        id: build
+        if: steps.check.outputs.skip != 'true'
+        env:
+          ETA_RELEASE_STORE_FILE: ${{ runner.temp }}/eta-release.jks
+          ETA_RELEASE_STORE_PASSWORD: ${{ secrets.ETA_RELEASE_STORE_PASSWORD }}
+          ETA_RELEASE_KEY_ALIAS: ${{ secrets.ETA_RELEASE_KEY_ALIAS }}
+          ETA_RELEASE_KEY_PASSWORD: ${{ secrets.ETA_RELEASE_KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease 2>&1 | tee build.log
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/Eta-v*.apk)
+          [ ${#apks[@]} -eq 1 ] || { echo "::error::Release APK 数量异常（${#apks[@]}）"; exit 1; }
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$apksigner_path" verify "${apks[0]}"
+          echo "apk_path=${apks[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: 失败 → 智能体日志分析
+        if: failure() && steps.check.outputs.skip != 'true'
+        env:
+          AGENT_API_BASE: ${{ secrets.AGENT_API_BASE }}
+          AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
+          AGENT_MODEL: ${{ secrets.AGENT_MODEL }}
+        run: |
+          LOG=$( { cat merge.log 2>/dev/null; cat build.log 2>/dev/null; echo "--- 构建失败（详见 run 页面）---"; } | tail -300 )
+          printf '%s' "$LOG" > /tmp/failure.log
+          python3 scripts/mk_agent_analyze.py /tmp/failure.log "上游合并/构建" > agent_report.txt 2>&1 || true
+          cat agent_report.txt
+
+      - name: 失败时创建 issue
+        if: failure() && steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BODY="门禁构建失败（run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}）
+          目标: ${{ steps.check.outputs.target }}，排除组: ${EXCL:-无}
+          <details><summary>智能体分析</summary>
+
+          \`\`\`
+          $(cat agent_report.txt 2>/dev/null || echo '智能体未配置或分析失败')
+          \`\`\`
+          </details>"
+          gh issue create --repo "$GITHUB_REPOSITORY" --label ci-failure \
+            --title "门禁构建失败 $(date -u +%F-%H:%M)" --body "$BODY" || true
+
+      - name: 写构建元信息
+        if: success() && steps.check.outputs.skip != 'true'
+        run: |
+          printf 'VERSION_NAME=%s\nVERSION_CODE=%s\nUPSTREAM=%s\nEXCLUDE=%s\nAPK_PATH=%s\n' \
+            "${{ steps.ver.outputs.version_name }}" \
+            "${{ steps.ver.outputs.version_code }}" \
+            "${{ steps.check.outputs.target }}" \
+            "${{ steps.check.outputs.exclude }}" \
+            "${{ steps.build.outputs.apk_path }}" > mk_meta.txt
+          cat mk_meta.txt
+
+      - name: 整理产物
+        if: success() && steps.check.outputs.skip != 'true'
+        run: |
+          mkdir -p stage
+          cp "${{ steps.build.outputs.apk_path }}" stage/
+          cp mk_meta.txt stage/
+          ls -l stage
+
+      - name: 上传构建产物（供发布任务复用）
+        if: success() && steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mk-apk
+          path: stage/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: [build]
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: mk-apk
+          path: dist
+
+      - name: 读取元信息
+        id: meta
+        run: |
+          set -a; . dist/mk_meta.txt; set +a
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "upstream=$UPSTREAM" >> "$GITHUB_OUTPUT"
+          echo "exclude=$EXCLUDE" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "目标: $UPSTREAM -> $VERSION_NAME"
+
+      - name: 发布 Release（重试 + 退避）
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VN="${{ steps.meta.outputs.version_name }}"
+          TAG="v$VN"
+          APK="$(find dist -name 'Eta-v*.apk' | head -1)"
+          APK_NAME="$(basename "$APK")"
+          EXCL="${{ steps.meta.outputs.exclude }}"
+          NOTES="基于上游 ${{ steps.meta.outputs.upstream }} 构建的 Eta 改版。${EXCL:+
+          已排除功能组：$EXCL}
+          versionCode: ${{ steps.meta.outputs.version_code }}"
+          ok=0
+          for delay in 0 10 30 60; do
+            [ "$delay" -gt 0 ] && sleep "$delay"
+            if gh release create "$TAG" "dist/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
+                 --title "Eta MK $VN" --notes "$NOTES" --latest; then ok=1; break; fi
+            if gh release upload "$TAG" "dist/$APK_NAME" --repo "$GITHUB_REPOSITORY" --clobber; then ok=1; break; fi
+            echo "::warning::发布失败，${delay}s 退避后重试"
+          done
+          [ "$ok" = "1" ] || { echo "::error::发布失败（构建产物已保留 30 天，可单独重跑本任务）"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: 回写状态
+        if: success()
+        run: |
+          echo "${{ steps.meta.outputs.upstream }}" > last_built_release.txt
+          echo "${{ steps.meta.outputs.version_name }}" > last_built_version.txt
+          git config user.name "mk-pipeline"; git config user.email "actions@localhost"
+          git add last_built_release.txt last_built_version.txt last_built_version_code.txt
+          git commit -qm "build: mk ${{ steps.meta.outputs.version_name }} from ${{ steps.meta.outputs.upstream }}" || true
+          git push -q origin HEAD:main || { sleep 10; git push -q origin HEAD:main || echo "::warning::状态回写失败（发布已完成）"; }
+
+      - name: 通知 Server酱
+        if: always()
+        env:
+          SERVERCHAN: ${{ secrets.SERVERCHAN }}
+          VN: ${{ steps.meta.outputs.version_name }}
+          UPSTREAM: ${{ steps.meta.outputs.upstream }}
+        run: |
+          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ "${{ job.status }}" = "failure" ]; then
+            TITLE="❌ Eta MK 发布失败"
+            DESP="目标 $UPSTREAM（$VN）。构建产物已保留，可重跑发布任务。\n[运行详情](${RUN_URL})"
+          else
+            TITLE="🎉 Eta MK 新版已发布：v$VN"
+            DESP="上游：$UPSTREAM\n[运行详情](${RUN_URL})"
+          fi
+          curl -s -X POST "https://sctapi.ftqq.com/${SERVERCHAN}.send" \
+            --data-urlencode "title=$TITLE" --data-urlencode "desp=$DESP" -o /dev/null
