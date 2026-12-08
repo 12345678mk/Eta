@@ -27,12 +27,30 @@ internal object ExpertModelResolver {
         return tiers[defaultTierFor(expertId)].orEmpty()
     }
 
-    /** 构建该成员的独立配置；modelId 为空返回 null（继承）。不可用则抛异常。 */
-    suspend fun configFor(expertId: String): AgentModelClient.ModelConfig? {
+    /**
+     * 构建该成员的独立配置；modelId 为空返回 null（继承）。不可用则抛异常。
+     *
+     * 只替换模型相关字段：工具开关（terminal/browser/device/subagent）必须继承
+     * [primary]（团长本轮配置），否则成员会拿到一个“没有文件与终端工具”的空工具箱。
+     */
+    suspend fun configFor(
+        expertId: String,
+        primary: AgentModelClient.ModelConfig? = null,
+    ): AgentModelClient.ModelConfig? {
         val modelId = resolveModelId(expertId)
         if (modelId.isBlank()) return null
         val pair = ProviderRepository.allProviders().enabledModel(modelId)
             ?: throw IllegalStateException("专家 $expertId 指定的模型不可用：$modelId")
-        return RuntimeConfigRepository.buildRuntimeConfig(pair.provider, pair.model)
+        val config = RuntimeConfigRepository.buildRuntimeConfig(pair.provider, pair.model)
+        if (primary == null) return config
+        return config.copy(
+            terminalTools = primary.terminalTools,
+            browserTools = primary.browserTools,
+            deviceDirectTools = primary.deviceDirectTools,
+            deviceSensitiveReadTools = primary.deviceSensitiveReadTools,
+            deviceSensitiveActionTools = primary.deviceSensitiveActionTools,
+            subagentTools = primary.subagentTools,
+            autoCompactionEnabled = primary.autoCompactionEnabled,
+        )
     }
 }

@@ -384,7 +384,7 @@ internal class AgentRuntimeRunExecutor(
                     AgentRuntimePolicy.constrain(rawSubagentConfig, currentPermissions())
                 },
                 configOverrideProvider = { type ->
-                    io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type)
+                    io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type, request.config)
                         ?.let { AgentRuntimePolicy.constrain(it, currentPermissions()) }
                 },
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
