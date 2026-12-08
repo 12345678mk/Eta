@@ -517,7 +517,7 @@ internal class AgentRuntimeRunExecutor(
                     } else if (call.name == AgentSubagentToolCatalog.PROFILE_TOOL_NAME) {
                         subagentExecutor.executeProfileManagement(call)
                     } else {
-                        subagentExecutor.execute(call.round, call)
+                        subagentExecutor.execute(call.round, applyTeamMemberProfile(call, activeExpert))
                     }
                 } else if (call.name == AgentConversationToolCatalog.READ_HISTORY && historyTool != null) {
                     historyTool.execute(call)
@@ -732,6 +732,30 @@ internal class AgentRuntimeRunExecutor(
     }
 
     /** 团队专家：把成员目录写进团长上下文，便于按适用场景分派。 */
+    /**
+     * 团队模式：成员的工具集与人设由专家定义决定。
+     *
+     * 模型派发时若自行填了 `tools`，一律以专家定义覆盖，避免成员被收窄成只剩设备只读工具；
+     * 专家定义了人设时，模型不填 `role` 就用专家正文。非团队会话、非本团成员一律原样返回。
+     */
+    private fun applyTeamMemberProfile(
+        call: AgentModelClient.ToolCall,
+        expert: io.github.mangi.eta.agent.expert.Expert?,
+    ): AgentModelClient.ToolCall {
+        if (expert?.type != "team") return call
+        val args = runCatching { JSONObject(call.argumentsJson) }.getOrNull() ?: return call
+        val memberId = args.optString("subagent_type").trim().lowercase()
+        if (memberId.isEmpty() || memberId !in expert.members) return call
+        val member = io.github.mangi.eta.agent.expert.ExpertCatalog.find(memberId) ?: return call
+        if (member.tools.isNotEmpty()) {
+            args.put("tools", JSONArray(member.tools.toList()))
+        }
+        if (args.optString("role").isBlank() && member.persona.isNotBlank()) {
+            args.put("role", member.persona.take(2_000))
+        }
+        return call.copy(argumentsJson = args.toString())
+    }
+
     private fun teamRoster(expert: io.github.mangi.eta.agent.expert.Expert): String {
         if (expert.type != "team" || expert.members.isEmpty()) return ""
         val members = expert.members.mapNotNull {
