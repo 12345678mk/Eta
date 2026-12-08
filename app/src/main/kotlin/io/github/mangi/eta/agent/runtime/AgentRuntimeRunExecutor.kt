@@ -25,6 +25,7 @@ import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolExecutor
 import io.github.mangi.eta.agent.subagent.AgentSubagentToolCatalog
 import io.github.mangi.eta.agent.subagent.SubagentExecutor
+import io.github.mangi.eta.agent.subagent.TeamStageStore
 import io.github.mangi.eta.agent.mcp.McpRunSnapshot
 import io.github.mangi.eta.agent.mcp.McpToolExecutor
 import io.github.mangi.eta.agent.mcp.RoutingToolExecutor
@@ -262,6 +263,10 @@ internal class AgentRuntimeRunExecutor(
             val mcpTools = JSONArray().also(mcpSnapshot::appendModelTools)
             val browserKey = AgentConversationIdentity.fromHandoff(request.handoff, request.runId)
             browserBinding = BrowserSessionRegistry.acquireRun(browserKey, request.runId)
+            // 团队阶段协议：一轮普通对话开始时清空阶段账本，避免上一轮阶段串味；非团队专家不受影响。
+            if (activeExpert?.type == "team" && request.operation == AgentRuntimeWire.OP_CHAT) {
+                TeamStageStore.beginTurn(browserKey)
+            }
             guiRun = guiControl.openRun(request.runId, runController) { status ->
                 acceptEvent(
                     session, AgentEvent.GuiControlChanged(status), archivedEvents,

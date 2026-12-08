@@ -41,13 +41,35 @@ internal class SubagentExecutor(
         val args = runCatching { JSONObject(toolCall.argumentsJson) }.getOrNull()
             ?: return errorResult("INVALID_ARGUMENTS", "subagent 参数必须是合法的 JSON 对象")
 
-        val prompt = args.optString("prompt").trim()
+        val basePrompt = args.optString("prompt").trim()
         val description = args.optString("description").trim()
             .replace(Regex("\\s+"), " ")
             .takeUtf16Safe(120)
-        if (prompt.isEmpty()) {
+        if (basePrompt.isEmpty()) {
             return errorResult("INVALID_ARGUMENTS", "prompt 不能为空")
         }
+        // 团队阶段协议：只有显式传 stage 才启用；不传则完整保持旧行为。
+        val stageId = args.optString("stage").trim().lowercase()
+        val inputStages = args.optJSONArray("inputs").toStringList()
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val declaredScopes = args.optJSONArray("write_scopes").toStringList()
+        if (stageId.isNotEmpty()) {
+            val missing = TeamStageStore.missingInputs(conversationKey, inputStages)
+            if (missing.isNotEmpty()) {
+                return errorResult(
+                    "STAGE_INPUT_MISSING",
+                    "阶段 $stageId 依赖的阶段尚未提交：${missing.joinToString("、")}。请先完成并提交上游阶段，或从 inputs 中移除。",
+                )
+            }
+        }
+        val stageMaterial = if (stageId.isNotEmpty()) {
+            TeamStageStore.renderMaterial(conversationKey, inputStages)
+        } else {
+            ""
+        }
+        val prompt = if (stageMaterial.isEmpty()) basePrompt else "$basePrompt\n\n$stageMaterial"
         if (description.isEmpty()) {
             return errorResult("INVALID_ARGUMENTS", "description 不能为空")
         }
@@ -95,6 +117,13 @@ internal class SubagentExecutor(
 
         val profile = entry.profile
         val subagentId = entry.subagentId
+        if (stageId.isNotEmpty() && declaredScopes.isNotEmpty()) {
+            val conflict = TeamStageStore.registerScopes(conversationKey, stageId, profile.name, declaredScopes)
+            if (conflict != null) {
+                SubagentSessionStore.releaseRunning(conversationKey, subagentId)
+                return errorResult("WRITE_SCOPE_CONFLICT", conflict)
+            }
+        }
         val childController = AgentRunController()
         val controllerBinding = parentController.register(childController::cancel)
 
@@ -152,8 +181,13 @@ internal class SubagentExecutor(
 
         val childToolExecutor = AgentModelClient.ToolExecutor { subCall ->
             childController.throwIfCancelled()
-            if (!profile.isToolAllowed(subCall.name)) {
-                AgentModelClient.ToolResult(
+            val scopeViolation = if (stageId.isNotEmpty()) {
+                writePathOf(subCall)?.let { path -> TeamStageStore.scopeViolation(conversationKey, profile.name, path) }
+            } else {
+                null
+            }
+            when {
+                !profile.isToolAllowed(subCall.name) -> AgentModelClient.ToolResult(
                     content = JSONObject()
                         .put("ok", false)
                         .put("code", "SUBAGENT_TOOL_FORBIDDEN")
@@ -163,8 +197,14 @@ internal class SubagentExecutor(
                         )
                         .toString(),
                 )
-            } else {
-                baseToolExecutor.execute(subCall)
+                scopeViolation != null -> AgentModelClient.ToolResult(
+                    content = JSONObject()
+                        .put("ok", false)
+                        .put("code", "WRITE_SCOPE_CONFLICT")
+                        .put("message", scopeViolation)
+                        .toString(),
+                )
+                else -> baseToolExecutor.execute(subCall)
             }
         }
 
@@ -197,7 +237,20 @@ internal class SubagentExecutor(
                 AgentModelClient.buildUserHistoryMessage(prompt, emptyList()) +
                 response.transcript
             SubagentSessionStore.complete(conversationKey, subagentId, updatedHistory)
-            tracker.markCompleted(response.content)
+            val verdict = if (stageId.isNotEmpty() && TeamStageVerification.requiresVerdict(stageId)) {
+                TeamStageVerification.parse(response.content)
+            } else {
+                null
+            }
+            val stagePassed = verdict?.let { it.status == "pass" && it.evidence.isNotEmpty() } ?: true
+            val delivered = if (stagePassed) response.content else TeamStageVerification.annotateIfFailed(response.content)
+            if (stageId.isNotEmpty()) {
+                TeamStageStore.commit(
+                    conversationKey,
+                    TeamStageArtifact(stageId, profile.name, response.content, succeeded = true, verdict = verdict),
+                )
+            }
+            tracker.markCompleted(delivered)
             val terminalSnapshot = publishSnapshot(force = true)
 
             AgentModelClient.ToolResult(
@@ -209,7 +262,20 @@ internal class SubagentExecutor(
                     .put("model", modelLabel)
                     .put("status", SubagentActivitySnapshot.STATUS_COMPLETED)
                     .put("tool_calls", tracker.toolCount())
-                    .put("summary", response.content)
+                    .put("summary", delivered)
+                    .apply {
+                        if (stageId.isNotEmpty()) {
+                            put("stage", stageId)
+                            put("stage_passed", stagePassed)
+                            put(
+                                "verification",
+                                JSONObject()
+                                    .put("status", verdict?.status ?: "not_required")
+                                    .put("evidence", JSONArray(verdict?.evidence.orEmpty()))
+                                    .put("issues", JSONArray(verdict?.issues.orEmpty())),
+                            )
+                        }
+                    }
                     .put(
                         "resume_hint",
                         "如需在此 Subagent 已有上下文基础上继续追问或深挖，可调用 subagent(resume=\"$subagentId\", prompt=\"...\", description=\"...\")。",
@@ -236,6 +302,12 @@ internal class SubagentExecutor(
                 AppStrings.get(R.string.subagent_status_stopped, "已停止")
             } else {
                 throwable.message ?: throwable.javaClass.simpleName
+            }
+            if (stageId.isNotEmpty() && !cancelled) {
+                TeamStageStore.commit(
+                    conversationKey,
+                    TeamStageArtifact(stageId, profile.name, errorMessage, succeeded = false),
+                )
             }
             if (cancelled) {
                 tracker.markCancelled(partial)
@@ -395,6 +467,14 @@ internal class SubagentExecutor(
         if (this == null) return emptyList()
         return (0 until length())
             .mapNotNull { optString(it)?.trim()?.takeIf(String::isNotEmpty) }
+    }
+
+    /** 需校验写入归属的工具参数里的路径；非写工具返回 null。 */
+    private fun writePathOf(call: AgentModelClient.ToolCall): String? {
+        if (call.name !in WRITE_TOOL_NAMES) return null
+        val args = runCatching { JSONObject(call.argumentsJson) }.getOrNull() ?: return null
+        return args.optString("path").takeIf { it.isNotEmpty() }
+            ?: args.optString("file_path").takeIf { it.isNotEmpty() }
     }
 
     private fun errorResult(code: String, message: String): AgentModelClient.ToolResult =
@@ -687,5 +767,8 @@ internal class SubagentExecutor(
         private const val MAX_STEP_DETAIL_CHARS = 2_000
         private const val MAX_OUTPUT_CHARS = 12_000
         private const val MAX_STEPS = 48
+
+        /** 需要校验写入归属的文件工具。 */
+        private val WRITE_TOOL_NAMES = setOf("write_file", "edit_file")
     }
 }

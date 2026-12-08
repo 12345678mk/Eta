@@ -37,6 +37,11 @@ internal object AgentSubagentToolCatalog {
             append("- Prefer resuming an existing subagent (pass its `resume` id) when continuing earlier work so it retains its prior context.\n")
             append("- For ad-hoc specialized roles (e.g. `bill-analyzer`, `log-auditor`, `schedule-checker`), pass the role name in `subagent_type` and optionally specify `role` or `tools` — it runs immediately as an ephemeral subagent.\n")
             append("- The subagent's output is only returned to you; summarize relevant findings for the user in your own reply.\n\n")
+            append("Team stage protocol (only active when you pass `stage`):\n")
+            append("- Declare `stage` for every delegation and list the stages it must read in `inputs`. A stage that depends on an uncommitted stage is rejected with STAGE_INPUT_MISSING, so delegate in order: plan → build → verify.\n")
+            append("- Stage outputs are frozen into a snapshot the moment you dispatch; a later member never sees content that is still being generated. Downstream members only receive what `inputs` names.\n")
+            append("- Declare `write_scopes` (path prefixes) for members that write files. Two members in the same stage claiming overlapping scopes are rejected with WRITE_SCOPE_CONFLICT; a member that writes outside its own scope is rejected at tool level.\n")
+            append("- Name the verification stage `verify` (or `accept`) and require the member to answer with JSON {\"status\":\"pass|fail|blocked\",\"evidence\":[...],\"issues\":[...]}. A `pass` without evidence is stamped as failed by the runtime.\n\n")
             append("Preset agent types (or pass any custom kebab-case `subagent_type` for an ephemeral subagent):\n")
             append(profileLines)
         }
@@ -96,6 +101,38 @@ internal object AgentSubagentToolCatalog {
                     .put(
                         "description",
                         "Optional subagent_id from a previous `subagent` result in this conversation to continue its existing context.",
+                    ),
+            )
+            .put(
+                "stage",
+                JSONObject()
+                    .put("type", "string")
+                    .put("maxLength", 48)
+                    .put(
+                        "description",
+                        "Optional team stage id for this delegation (e.g. \"plan\", \"build\", \"verify\"). Passing it enables the team stage protocol: dependency checks, frozen input snapshots and write-scope ownership. Omit for ad-hoc single delegations.",
+                    ),
+            )
+            .put(
+                "inputs",
+                JSONObject()
+                    .put("type", "array")
+                    .put("items", JSONObject().put("type", "string").put("maxLength", 48))
+                    .put("maxItems", 12)
+                    .put(
+                        "description",
+                        "Optional stage ids whose committed outputs this member must receive. Every listed stage must already be committed, otherwise the delegation is rejected.",
+                    ),
+            )
+            .put(
+                "write_scopes",
+                JSONObject()
+                    .put("type", "array")
+                    .put("items", JSONObject().put("type", "string").put("maxLength", 512))
+                    .put("maxItems", 16)
+                    .put(
+                        "description",
+                        "Optional path prefixes this member may write (e.g. [\"app/src/main\"]). Overlapping scopes between members of the same stage are rejected; writes outside the declared scope are rejected at tool level. Omit to leave the member unrestricted.",
                     ),
             )
         val parameters = JSONObject()
