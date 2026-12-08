@@ -36,7 +36,7 @@ internal object BingWebSearch {
     ): SearchPage {
         ensureActive()
         val document = Jsoup.parse(html, finalUrl)
-        if (document.selectFirst("form#b_captcha, .b_captcha") != null) {
+        if (document.selectFirst("form#b_captcha, .b_captcha, #challenge-form, .anomaly-modal__modal, .anomaly-modal__puzzle") != null) {
             throw WebSearchException("SEARCH_CHALLENGE", "必应要求人机验证，请稍后重试或换搜索后端")
         }
         val blocks = document.select("li.b_algo")

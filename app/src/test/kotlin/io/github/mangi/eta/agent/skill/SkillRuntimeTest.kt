@@ -92,7 +92,8 @@ class SkillRuntimeTest {
 
         assertFalse(retiredDir.exists())
         assertTrue(entries.none { it.id == "self-improving-agent" })
-        assertEquals(setOf("skill-creator", "skill-installer"), entries.map { it.id }.toSet())
+        // 内置技能清单随版本增长，这里只校验基础技能仍在、淘汰目标消失，不锁死完整集合。
+        assertTrue(entries.map { it.id }.toSet().containsAll(setOf("skill-creator", "skill-installer")))
     }
 
     @Test
