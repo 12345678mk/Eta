@@ -16,6 +16,7 @@ import io.github.mangi.eta.agent.model.provider.AgentModelFailure
 import io.github.mangi.eta.agent.model.provider.AgentHttpClient
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.imagegen.ImageGenToolExecutor
+import io.github.mangi.eta.agent.meeting.MeetingRuntimeBridge
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.memory.AgentMemoryContextBuilder
 import io.github.mangi.eta.agent.memory.ConversationMemoryPins
@@ -139,6 +140,8 @@ internal class AgentRuntimeRunExecutor(
             val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog.find(
                 boundExpertId.ifBlank { SettingsDataStore.cachedDefaultExpertId() },
             )
+            // 当前生效的会议室（默认房间）：房间里配的成员与模型优先于专家档位。
+            val meetingRoom = MeetingRuntimeBridge.currentRoom(appContext)
             val teamBudgetTokens = activeExpert?.budgetTokens ?: 0
             val teamMaxMemberCalls = activeExpert?.maxMemberCalls ?: 0
             var teamTokensUsed = 0
@@ -277,6 +280,7 @@ internal class AgentRuntimeRunExecutor(
                 context = appContext,
                 logger = AndroidAgentLogger,
                 browserRunId = request.runId,
+                meetingConversationKey = conversationId.orEmpty(),
                 browserSession = BrowserSessionRegistry.get(browserKey),
                 guiControl = guiRun,
                 imageBudgetProvider = {
@@ -384,8 +388,13 @@ internal class AgentRuntimeRunExecutor(
                     AgentRuntimePolicy.constrain(rawSubagentConfig, currentPermissions())
                 },
                 configOverrideProvider = { type ->
-                    io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type, request.config)
-                        ?.let { AgentRuntimePolicy.constrain(it, currentPermissions()) }
+                    val roomConfig = MeetingRuntimeBridge.configForSeat(
+                        appContext,
+                        MeetingRuntimeBridge.seatFor(meetingRoom, type),
+                    )
+                    val resolved = roomConfig
+                        ?: io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type, request.config)
+                    resolved?.let { AgentRuntimePolicy.constrain(it, currentPermissions()) }
                 },
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
                 baseToolExecutor = routingExecutor,
@@ -601,11 +610,14 @@ internal class AgentRuntimeRunExecutor(
                         ?.let { excerpts -> "<library_excerpts>\n" + excerpts + "\n</library_excerpts>" },
                     activeExpert?.persona?.takeIf { it.isNotBlank() }
                         ?.let { persona ->
-                            val roster = teamRoster(activeExpert)
+                            val roster = MeetingRuntimeBridge.rosterFor(meetingRoom).ifBlank { teamRoster(activeExpert) }
                             "<expert_role>\n" + persona +
                                 (if (roster.isBlank()) "" else "\n\n" + roster) +
                                 "\n</expert_role>"
                         },
+                    // 房间说明独立注入：没绑定专家时也要让模型知道自己按哪套流程、按哪些成员开会。
+                    MeetingRuntimeBridge.rosterFor(meetingRoom)
+                        .takeIf { it.isNotBlank() && activeExpert?.persona.isNullOrBlank() },
                 ).joinToString("\n\n"),
                 toolFilter = combineToolFilters(
                     scheduledToolFilter,

@@ -40,6 +40,7 @@ internal object SettingsDataStore {
     private val ASSISTANT_OVERLAY_SETTINGS = stringPreferencesKey("assistant_overlay_settings_v1")
     private val OLD_OUTPUT_POLICY_SETTINGS = stringPreferencesKey("break_armor_settings_v1")
     private val LIMITS = stringPreferencesKey("limits_v1")
+    private val DEFAULT_MEETING_ROOM = stringPreferencesKey("default_meeting_room_v1")
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
@@ -422,6 +423,23 @@ internal object SettingsDataStore {
         ensureInitialized()
         dataStore.edit { it[USER_CHOICE_SETTINGS] = speechJson.encodeToString(settings) }
         cachedUserChoice = settings
+    }
+
+    /** 默认会议室 id：会话里开团队会时优先按这个房间的成员与参数派发。 */
+    fun defaultMeetingRoomFlow(): Flow<String> {
+        ensureInitialized()
+        return dataStore.data
+            .catch { cause ->
+                if (cause is IOException) emit(emptyPreferences()) else throw cause
+            }
+            .map { prefs -> prefs[DEFAULT_MEETING_ROOM].orEmpty() }
+    }
+
+    suspend fun setDefaultMeetingRoom(roomId: String) {
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            if (roomId.isBlank()) prefs.remove(DEFAULT_MEETING_ROOM) else prefs[DEFAULT_MEETING_ROOM] = roomId
+        }
     }
 
     /** 可配置上限：原始 JSON（键 → 值），空串表示未改过任何项。 */

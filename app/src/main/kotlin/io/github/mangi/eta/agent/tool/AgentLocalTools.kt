@@ -80,6 +80,8 @@ internal class AgentLocalTools(
         runBlocking { AgentMemoryRepository.isEnabled() }
     },
     private val memoryWritable: Boolean = true,
+    /** 当前会话 id：阶段推进等会话级状态用它隔离。 */
+    private val meetingConversationKey: String = "",
     private val screenshotExcludedPackages: () -> Set<String> = { emptySet() },
     private val screenObservationProvider: (
         (AgentScreenObservationContract.Options) -> RootShellDeviceController.Observation
@@ -128,6 +130,8 @@ internal class AgentLocalTools(
     private val libraryExecutor = LibraryExecutor(context)
 
     private val proposalExecutor = ProposalExecutor(context)
+
+    private val meetingStageExecutor = MeetingStageExecutor(meetingConversationKey, context)
 
     private val webTools = AgentWebTools(
         transport = WebHttpTransport(AgentHttpClient.client),
@@ -279,6 +283,7 @@ internal class AgentLocalTools(
                 "download" -> textResult(downloadExecutor.execute(args))
                 "library_search", "library_read" -> textResult(libraryExecutor.execute(toolCall.name, args))
                 "propose_member", "propose_library_item" -> textResult(proposalExecutor.execute(toolCall.name, args))
+                "meeting_stage" -> textResult(meetingStageExecutor.execute(args))
                 "web_search", "fetch_url" -> {
                     if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
                     else textResult(webTools.execute(toolCall.name, args))

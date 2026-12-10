@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.model.catalog
 
 import io.github.mangi.eta.agent.tool.AgentLibraryToolCatalog
 import io.github.mangi.eta.agent.tool.AgentProposalToolCatalog
+import io.github.mangi.eta.agent.tool.MeetingStageToolCatalog
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.config.Prefs
 import org.json.JSONArray
@@ -48,6 +49,7 @@ internal object AgentToolCatalog {
             AgentDownloadToolCatalog.appendTo(tools)
             AgentLibraryToolCatalog.appendTo(tools)
             AgentProposalToolCatalog.appendTo(tools)
+            MeetingStageToolCatalog.appendTo(tools)
             if (terminalTools) {
                 AgentFileVisionToolCatalog.appendTo(tools)
                 AgentTerminalToolCatalog.appendTo(tools)

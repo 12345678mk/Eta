@@ -236,6 +236,10 @@ def deleted_symbols() -> dict[str, str]:
         if not line.startswith("-") or line.startswith("---"):
             continue
         body = line[1:]
+        # 只认顶层/成员声明（缩进 ≤ 4）；深缩进的局部变量改名不算“删除公共符号”
+        indent = len(body) - len(body.lstrip())
+        if indent > 4:
+            continue
         m = re.match(r"\s*(?:internal |private |public |protected |const |lateinit |override |suspend |inline |operator |infix )*"
                      r"(?:const\s+)?(?:val|var|fun|object|class|interface|typealias)\s+"
                      r"(?:<[^>]+>\s*)?(?:[A-Za-z_][A-Za-z0-9_<>?,.\s]*\.)?([A-Za-z_][A-Za-z0-9_]*)", body)
