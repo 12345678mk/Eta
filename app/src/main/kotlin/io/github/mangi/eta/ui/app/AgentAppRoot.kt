@@ -89,7 +89,6 @@ import io.github.mangi.eta.ui.screens.mcp.McpServersScreen
 import io.github.mangi.eta.ui.screens.memory.AgentMemoryScreen
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
-import io.github.mangi.eta.ui.screens.settings.NetworkProxyScreen
 import io.github.mangi.eta.ui.screens.settings.LimitsScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
@@ -555,9 +554,6 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.PromptOverrides>(swipeDismiss = activeSwipeDismiss) {
                         PromptOverridesScreen(onBack = ::popRoute)
-                    }
-                    entry<AppRoute.NetworkProxy>(swipeDismiss = activeSwipeDismiss) {
-                        NetworkProxyScreen(onBack = ::popRoute)
                     }
                     entry<AppRoute.Limits>(swipeDismiss = activeSwipeDismiss) {
                         LimitsScreen(onBack = ::popRoute)

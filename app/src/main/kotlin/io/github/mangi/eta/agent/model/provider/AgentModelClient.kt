@@ -181,7 +181,8 @@ internal object AgentModelClient {
                 memoryTools = memoryContext.enabled,
                 memoryWritable = roleplayContext == null,
                 capabilities = capabilities,
-                localWebSearch = !config.usesHostedWebSearch,
+                localWebSearch = !config.usesHostedWebSearch &&
+                    io.github.mangi.eta.data.repository.WebToolsSettingsRepository.cachedSearchAvailable(),
                 disabledTools = Prefs.disabledTools(),
             )
             for (index in 0 until additionalTools.length()) {

@@ -457,6 +457,7 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.Terminal -> stringResource(R.string.route_terminal)
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.WebToolsSettings -> stringResource(R.string.web_tools_settings_title)
+    is AppRoute.Limits -> "限制"
     is AppRoute.ImageGenSettings -> stringResource(R.string.image_gen_settings_title)
     is AppRoute.ImageGenGallery -> stringResource(R.string.image_gen_gallery_title)
     is AppRoute.Skills -> stringResource(R.string.route_skills)
@@ -470,7 +471,6 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.AssistantOverlaySettings -> stringResource(R.string.assistant_overlay_settings_title)
     is AppRoute.SkillAudit -> "技能审计"
     is AppRoute.PromptOverrides -> "提示词覆盖"
-    is AppRoute.NetworkProxy -> "网络代理"
     is AppRoute.TaskTimeline -> "任务面板"
     is AppRoute.UserChoice -> "选项交互"
     is AppRoute.Experts -> "专家"

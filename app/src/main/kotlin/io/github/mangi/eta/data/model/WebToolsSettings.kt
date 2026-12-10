@@ -4,8 +4,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal enum class WebToolBackend {
+    /** 内置网页正文解析（fetch_url 用），不依赖任何外部服务。 */
     BUILTIN,
-    BING,
     SEARXNG,
     BRAVE,
     SERPER,
@@ -74,13 +74,29 @@ internal data class CustomWebFetchConfig(
 
 @Serializable
 internal data class WebToolsSettings(
-    val searchBackend: WebToolBackend = WebToolBackend.BING,
+    /** 搜索后端：不再内置免 key 的聚合源，必须用户自配（SearXNG / Brave / Serper / Tavily / DeepSeek / 自定义）。 */
+    val searchBackend: WebToolBackend = WebToolBackend.SEARXNG,
     val fetchBackend: WebToolBackend = WebToolBackend.BUILTIN,
     val deepSeek: DeepSeekWebConfig = DeepSeekWebConfig(),
     val customSearch: CustomWebSearchConfig = CustomWebSearchConfig(),
     val customFetch: CustomWebFetchConfig = CustomWebFetchConfig(),
     val searxng: SearxngConfig = SearxngConfig(),
-)
+) {
+    /**
+     * 是否存在一个**已配置可用**的搜索后端。
+     *
+     * 一个都没配时，`web_search` 工具不会暴露给模型——宁可没有搜索，也不用垃圾结果糊弄。
+     */
+    fun hasUsableSearchBackend(credentials: WebToolsCredentials = WebToolsCredentials()): Boolean = when (searchBackend) {
+        WebToolBackend.SEARXNG -> searxng.url.isNotBlank()
+        WebToolBackend.BRAVE -> credentials.braveApiKey.isNotBlank()
+        WebToolBackend.SERPER -> credentials.serperApiKey.isNotBlank()
+        WebToolBackend.TAVILY -> credentials.tavilyApiKey.isNotBlank()
+        WebToolBackend.DEEPSEEK -> credentials.deepSeekApiKey.isNotBlank()
+        WebToolBackend.CUSTOM -> customSearch.url.isNotBlank()
+        WebToolBackend.BUILTIN -> false
+    }
+}
 
 @Serializable
 internal data class WebToolsCredentials(

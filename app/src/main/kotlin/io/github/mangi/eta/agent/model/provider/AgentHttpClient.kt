@@ -1,6 +1,5 @@
 package io.github.mangi.eta.agent.model.provider
 
-import io.github.mangi.eta.agent.model.DynamicProxySelector
 import io.github.mangi.eta.data.model.LimitCatalog
 import io.github.mangi.eta.data.repository.LimitsRepository
 import okhttp3.OkHttpClient
@@ -48,7 +47,6 @@ internal object AgentHttpClient {
 
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .proxySelector(DynamicProxySelector)
             .connectTimeout(connectTimeoutMs(), TimeUnit.MILLISECONDS)
             .readTimeout(httpReadTimeoutMs(), TimeUnit.MILLISECONDS)
             .writeTimeout(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)

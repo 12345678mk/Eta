@@ -80,6 +80,8 @@ internal class WebToolsSettingsStore(
                 validateWebToolsSettings(config, secrets, latestProviderDeepSeek)
                 WebToolsSettingsRepository.saveCredentials(context, secrets)
                 WebToolsSettingsRepository.save(config)
+                // 后端配置变了：刷新“是否有可用搜索后端”，决定要不要向模型暴露 web_search。
+                WebToolsSettingsRepository.refreshSearchAvailability(context)
                 message = context.getString(
                     if (settings === config && credentials === secrets) {
                         R.string.speech_saved

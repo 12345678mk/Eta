@@ -185,7 +185,7 @@ internal object LimitCatalog {
         ),
         LimitDefinition(
             DOWNLOAD_MAX_BYTES, "单次下载上限", "download 工具单次允许下载的最大体积",
-            GROUP_DOWNLOAD, 209_715_200, 1_048_576, 8_589_934_592, "字节",
+            GROUP_DOWNLOAD, 209_715_200, 1_048_576, 2_000_000_000, "字节",
         ),
         LimitDefinition(
             DOWNLOAD_TIMEOUT_SEC, "下载超时", "单次下载的超时时间",

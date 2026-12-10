@@ -18,6 +18,7 @@ import io.github.mangi.eta.data.repository.LimitsRepository
 import io.github.mangi.eta.data.repository.McpServerRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
+import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
 import io.github.mangi.eta.ui.app.PredictiveBackController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +85,16 @@ internal class AppContainer(
             }.onFailure { throwable ->
                 AndroidAgentLogger.warn(
                     "Scheduled task reconcile failed: type=${throwable.safeLogType()}",
+                )
+            }
+        }
+        applicationScope.launch {
+            // 刷新“是否有可用搜索后端”的标记：没有可用后端时不向模型暴露 web_search。
+            runCatching {
+                WebToolsSettingsRepository.refreshSearchAvailability(appContext)
+            }.onFailure { throwable ->
+                AndroidAgentLogger.warn(
+                    "Web tools availability probe failed: type=${throwable.safeLogType()}",
                 )
             }
         }

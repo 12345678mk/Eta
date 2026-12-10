@@ -78,8 +78,9 @@ internal class AgentWebTools(
     }
 
     /**
-     * 搜索回退链：主后端失败或返回空 → SearXNG（已配置时）→ DeepSeek（有 key）→ 内置 DDG。
-     * 避免单一源（尤其 DDG 在国内不可达）导致搜索全盘不可用。
+     * 搜索回退链：主后端失败或返回空 → 其他已配置的合法后端。
+     * 内置的免 key 聚合源（BING / 内置 DDG）已下线：它们的结果大部分是垃圾，
+     * 宁可没有搜索，也不用垃圾结果糊弄——没配后端时 `web_search` 工具压根不暴露给模型。
      */
     private fun searchWithFallback(
         config: WebToolsRuntimeConfig,
@@ -88,20 +89,20 @@ internal class AgentWebTools(
     ): SearchPage {
         val candidates = LinkedHashSet<WebToolBackend>()
         candidates += config.searchBackend
-        candidates += WebToolBackend.BING
         if (config.searxngUrl.isNotBlank()) candidates += WebToolBackend.SEARXNG
         if (config.braveApiKey.isNotBlank()) candidates += WebToolBackend.BRAVE
         if (config.serperApiKey.isNotBlank()) candidates += WebToolBackend.SERPER
         if (config.tavilyApiKey.isNotBlank()) candidates += WebToolBackend.TAVILY
         if (config.deepSeekApiKey.isNotBlank()) candidates += WebToolBackend.DEEPSEEK
-        candidates += WebToolBackend.BUILTIN
         var lastFailure: Throwable? = null
         val list = candidates.toList()
         list.forEachIndexed { index, backend ->
             val page = try {
                 when (backend) {
-                    WebToolBackend.BUILTIN -> searchBuiltIn(query, limit)
-                    WebToolBackend.BING -> searchBing(query, limit)
+                    WebToolBackend.BUILTIN -> throw WebSearchException(
+                        "SEARCH_BACKEND_UNAVAILABLE",
+                        "内置搜索源已下线，请在「工具 → 网页工具」里配置 SearXNG / Brave / Serper / Tavily / DeepSeek 或自定义后端",
+                    )
                     WebToolBackend.BRAVE -> ConfigurableWebBackends.searchBrave(
                         transport = transport,
                         apiKey = config.braveApiKey,
@@ -161,31 +162,6 @@ internal class AgentWebTools(
             ?: WebSearchException("SEARCH_FAILED", "所有搜索后端均不可用，请检查网络或后端配置")
     }
 
-    private fun searchBing(query: String, limit: Int): SearchPage {
-        val url = BingWebSearch.searchUrl(query, limit)
-        val response = transport.get(url)
-        if (response.truncated) {
-            throw WebRequestException("SEARCH_RESPONSE_TOO_LARGE", "必应搜索页面超过大小限制")
-        }
-        val decoded = WebResponseDecoder.decode(response)
-        if (decoded.lossy) {
-            throw WebRequestException("SEARCH_ENCODING_ERROR", "必应搜索页面无法可靠解码")
-        }
-        return BingWebSearch.parse(decoded.text, response.finalUrl, limit, ::ensureActive)
-    }
-
-    private fun searchBuiltIn(query: String, limit: Int): SearchPage {
-        val url = PublicWebSearch.searchUrl(query, limit)
-        val response = transport.get(url)
-        if (response.status == 202) throw WebRequestException("SEARCH_CHALLENGE", "搜索站点要求人工验证，未取得搜索结果", 202)
-        if (response.status == 429) throw WebRequestException("SEARCH_RATE_LIMITED", "搜索站点限制了请求，请稍后重试", 429)
-        requireSuccess(response)
-        if (response.truncated) throw WebRequestException("SEARCH_RESPONSE_TOO_LARGE", "搜索响应超过大小限制，请缩小查询范围")
-        val decoded = WebResponseDecoder.decode(response)
-        if (decoded.lossy) throw WebRequestException("SEARCH_ENCODING_ERROR", "搜索页面包含无法可靠解码的内容")
-        return PublicWebSearch.parse(decoded.text, response.finalUrl, limit, ::ensureActive)
-    }
-
     private fun fetch(args: JSONObject): JSONObject {
         if (args.has("url") == args.has("document_id")) throw WebRequestException("INVALID_ARGUMENT", "url 与 document_id 必须且只能提供一个")
         val offset = args.optInt("offset_chars", 0)
@@ -198,7 +174,7 @@ internal class AgentWebTools(
             val validatedUrl = WebHttpTransport.validateUrl(rawUrl).toString()
             val config = runtimeConfig()
             snapshot = when (config.fetchBackend) {
-                WebToolBackend.BUILTIN, WebToolBackend.BING, WebToolBackend.SEARXNG,
+                WebToolBackend.BUILTIN, WebToolBackend.SEARXNG,
                 WebToolBackend.BRAVE, WebToolBackend.SERPER, WebToolBackend.TAVILY -> fetchLocalSnapshot(validatedUrl)
                 WebToolBackend.DEEPSEEK, WebToolBackend.CUSTOM -> {
                     val remoteProvider = if (config.fetchBackend == WebToolBackend.DEEPSEEK) "deepseek" else "custom"

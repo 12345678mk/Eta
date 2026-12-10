@@ -30,6 +30,30 @@ internal object WebToolsSettingsRepository {
     private const val KEYSTORE_ALIAS = "eta_web_tools_credentials_v1"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
+    /**
+     * 是否存在可用搜索后端的内存镜像。
+     *
+     * 没有可用后端时，`web_search` 工具不暴露给模型——宁可没搜索，也不用垃圾结果糊弄。
+     * 凭据存在 Keystore 加密的 SharedPreferences 里，无法同步解密，故在启动与保存后异步刷新此标记。
+     */
+    @Volatile
+    private var searchAvailableCached: Boolean = false
+
+    fun cachedSearchAvailable(): Boolean = searchAvailableCached
+
+    suspend fun refreshSearchAvailability(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val settings = runCatching { settings() }.getOrDefault(WebToolsSettings())
+        val credentials = runCatching { credentials(context) }.getOrDefault(WebToolsCredentials())
+        val providerDeepSeek = deepSeekProviderCredentials()
+        val effective = settings.hasUsableSearchBackend(
+            credentials.copy(
+                deepSeekApiKey = credentials.deepSeekApiKey.trim().ifEmpty { providerDeepSeek?.first.orEmpty() },
+            ),
+        )
+        searchAvailableCached = effective
+        effective
+    }
+
     fun settingsFlow(): Flow<WebToolsSettings> = SettingsDataStore.webToolsSettingsFlow()
 
     suspend fun settings(): WebToolsSettings = SettingsDataStore.webToolsSettings()

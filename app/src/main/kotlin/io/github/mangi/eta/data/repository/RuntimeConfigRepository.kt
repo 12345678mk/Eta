@@ -8,7 +8,6 @@ import io.github.mangi.eta.data.model.GeminiEndpointMode
 import io.github.mangi.eta.data.model.GeminiProviderSetting
 import io.github.mangi.eta.data.model.AnthropicProviderSetting
 import io.github.mangi.eta.data.model.AssistantOverlaySettings
-import io.github.mangi.eta.data.model.NetworkProxySettings
 import io.github.mangi.eta.data.model.UserChoiceSettings
 import io.github.mangi.eta.data.model.ConversationTitleSettings
 import io.github.mangi.eta.data.model.CustomProviderSetting
@@ -63,12 +62,6 @@ internal object RuntimeConfigRepository {
         SettingsDataStore.setAssistantOverlaySettings(settings)
     }
 
-
-    fun networkProxySettingsFlow() = SettingsDataStore.networkProxySettingsFlow()
-
-    suspend fun setNetworkProxySettings(settings: NetworkProxySettings) {
-        SettingsDataStore.setNetworkProxySettings(settings)
-    }
 
     fun userChoiceSettingsFlow() = SettingsDataStore.userChoiceSettingsFlow()
 

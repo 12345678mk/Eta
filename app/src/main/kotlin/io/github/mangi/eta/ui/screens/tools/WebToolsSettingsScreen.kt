@@ -405,21 +405,19 @@ private fun ExpandableHeaderRow(
 
 @Composable
 private fun WebToolBackend.searchLabel(): String = when (this) {
-    WebToolBackend.BING -> "必应（免 key）"
     WebToolBackend.SEARXNG -> "SearXNG"
     WebToolBackend.BRAVE -> "Brave"
     WebToolBackend.SERPER -> "Serper"
     WebToolBackend.TAVILY -> "Tavily"
     WebToolBackend.DEEPSEEK -> stringResource(R.string.web_tools_backend_deepseek)
     WebToolBackend.CUSTOM -> stringResource(R.string.web_tools_backend_custom)
-    WebToolBackend.BUILTIN -> "DuckDuckGo（备用）"
+    WebToolBackend.BUILTIN -> "已下线（仅用于网页正文解析）"
 }
 
 @Composable
 private fun WebToolBackend.fetchLabel(): String = stringResource(
     when (this) {
         WebToolBackend.BUILTIN -> R.string.web_tools_backend_builtin
-        WebToolBackend.BING -> R.string.web_tools_backend_builtin
         WebToolBackend.SEARXNG -> R.string.web_tools_backend_builtin
         WebToolBackend.BRAVE -> R.string.web_tools_backend_builtin
         WebToolBackend.SERPER -> R.string.web_tools_backend_builtin

@@ -58,8 +58,6 @@ sealed interface AppRoute : NavKey {
     data object PromptOverrides : AppRoute
 
     @Serializable
-    data object NetworkProxy : AppRoute
-
     @Serializable
     data object Limits : AppRoute
 

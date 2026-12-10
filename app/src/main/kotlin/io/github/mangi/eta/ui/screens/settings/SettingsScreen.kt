@@ -669,12 +669,6 @@ private fun SettingsPageContent(
                     onClick = { onNavigate(AppRoute.PromptOverrides) },
                 )
                 ArrowPreference(
-                    title = "网络代理",
-                    summary = "HTTP / SOCKS5，作用于模型、搜索与下载",
-                    startAction = { SettingsIcon(Icons.Rounded.Cloud) },
-                    onClick = { onNavigate(AppRoute.NetworkProxy) },
-                )
-                ArrowPreference(
                     title = "限制",
                     summary = "上下文、子代理、终端、搜索等所有上限都可自定义",
                     startAction = { SettingsIcon(Icons.Rounded.Compress) },

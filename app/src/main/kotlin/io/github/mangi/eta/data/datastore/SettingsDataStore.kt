@@ -17,7 +17,6 @@ import io.github.mangi.eta.data.model.AppearancePaletteStyle
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.model.AssistantOverlaySettings
-import io.github.mangi.eta.data.model.NetworkProxySettings
 import io.github.mangi.eta.data.model.UserChoiceSettings
 import io.github.mangi.eta.data.model.ConversationTitleSettings
 import io.github.mangi.eta.data.model.ImageGenSettings
@@ -40,7 +39,6 @@ internal object SettingsDataStore {
     private val CONVERSATION_TITLE_SETTINGS = stringPreferencesKey("conversation_title_settings_v1")
     private val ASSISTANT_OVERLAY_SETTINGS = stringPreferencesKey("assistant_overlay_settings_v1")
     private val OLD_OUTPUT_POLICY_SETTINGS = stringPreferencesKey("break_armor_settings_v1")
-    private val NETWORK_PROXY_SETTINGS = stringPreferencesKey("network_proxy_settings_v1")
     private val LIMITS = stringPreferencesKey("limits_v1")
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
@@ -203,10 +201,6 @@ internal object SettingsDataStore {
     private var cachedSettings: Settings? = null
 
 
-    /** 全局代理设置的内存镜像，供 OkHttp ProxySelector 同步读取。 */
-    @Volatile
-    private var cachedProxy: NetworkProxySettings? = null
-
     /** 选项交互设置的内存镜像，供工具同步读取。 */
     @Volatile
     private var cachedUserChoice: UserChoiceSettings? = null
@@ -223,9 +217,6 @@ internal object SettingsDataStore {
 
     fun cachedSettingsOrNull(): Settings? = cachedSettings
 
-
-    fun cachedNetworkProxySettings(): NetworkProxySettings =
-        cachedProxy ?: NetworkProxySettings()
 
     fun cachedUserChoiceSettings(): UserChoiceSettings =
         cachedUserChoice ?: UserChoiceSettings()
@@ -431,27 +422,6 @@ internal object SettingsDataStore {
         ensureInitialized()
         dataStore.edit { it[USER_CHOICE_SETTINGS] = speechJson.encodeToString(settings) }
         cachedUserChoice = settings
-    }
-
-    fun networkProxySettingsFlow(): Flow<NetworkProxySettings> {
-        ensureInitialized()
-        return dataStore.data
-            .catch { cause ->
-                if (cause is IOException) emit(emptyPreferences()) else throw cause
-            }
-            .map { prefs ->
-                (prefs[NETWORK_PROXY_SETTINGS]?.let { raw ->
-                    runCatching { speechJson.decodeFromString<NetworkProxySettings>(raw) }.getOrNull()
-                } ?: NetworkProxySettings()).also { cachedProxy = it }
-            }
-    }
-
-    suspend fun networkProxySettings(): NetworkProxySettings = networkProxySettingsFlow().first()
-
-    suspend fun setNetworkProxySettings(settings: NetworkProxySettings) {
-        ensureInitialized()
-        dataStore.edit { it[NETWORK_PROXY_SETTINGS] = speechJson.encodeToString(settings) }
-        cachedProxy = settings
     }
 
     /** 可配置上限：原始 JSON（键 → 值），空串表示未改过任何项。 */
