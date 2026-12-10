@@ -221,6 +221,12 @@ jobs:
           fi
           printf '%s' "$ETA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/eta-release.jks"
 
+      - name: 静态自查（漏 import / 图标名 / 删除符号）
+        id: static-check
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          python3 scripts/eta_static_check.py --all
+
       - name: 单元测试门（红灯不发版）
         id: unit-test
         if: steps.check.outputs.skip != 'true'

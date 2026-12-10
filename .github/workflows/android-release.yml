@@ -27,6 +27,9 @@ jobs:
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
 
+      - name: 静态自查（漏 import / 图标名 / 删除符号）
+        run: python3 scripts/eta_static_check.py --all
+
       - name: Lint 与单元测试
         run: >-
           ./gradlew --no-daemon --no-configuration-cache --continue

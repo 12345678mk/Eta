@@ -224,10 +224,13 @@ def changed_files() -> list[pathlib.Path]:
 
 def deleted_symbols() -> dict[str, str]:
     """从 git diff 里找出被删除的顶层/成员声明名 → 文件。"""
-    diff = subprocess.run(
-        ["git", "-C", str(ROOT), "diff", "HEAD~1", "--unified=0", "--", "*.kt"],
-        capture_output=True, text=True, check=False,
-    ).stdout
+    diffs = []
+    for args in (["HEAD"], ["HEAD~1"]):
+        diffs.append(subprocess.run(
+            ["git", "-C", str(ROOT), "diff", *args, "--unified=0"],
+            capture_output=True, text=True, check=False,
+        ).stdout)
+    diff = "\n".join(diffs)
     removed: dict[str, str] = {}
     for line in diff.splitlines():
         if not line.startswith("-") or line.startswith("---"):
@@ -255,8 +258,10 @@ def check_removed_symbols(contents) -> list[str]:
             hits = [line for line in text.splitlines() if pattern.search(line)]
             if not hits:
                 continue
-            # 声明行本身不算引用
-            if all(origin.split("(")[0].split("=")[0].strip().endswith(name) for line in hits[:1]) and len(hits) <= 1:
+            # 只剩声明行（没有别人引用）则不算问题
+            decl_re = re.compile(rf"^\s*(?:internal |private |public |protected |const |lateinit |override |suspend |inline |operator |infix )*"
+                                 rf"(?:const\s+)?(?:val|var|fun|object|class|interface|typealias)\s+{re.escape(name)}\b")
+            if all(decl_re.match(line) for line in hits):
                 continue
             problems.append(
                 f"{path.relative_to(ROOT)}: 仍引用已删除的声明 {name}（原：{origin[:60]}）"
