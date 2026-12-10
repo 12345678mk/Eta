@@ -406,6 +406,9 @@ internal class AgentRuntimeRunExecutor(
                     resolved?.let { AgentRuntimePolicy.constrain(it, currentPermissions()) }
                 },
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
+                seatTools = { role ->
+                    meetingRoom?.members?.firstOrNull { it.role == role }?.params?.tools?.takeIf { it.isNotEmpty() }
+                },
                 baseToolExecutor = routingExecutor,
                 skillContext = skillContext,
                 memoryContext = memoryContext,

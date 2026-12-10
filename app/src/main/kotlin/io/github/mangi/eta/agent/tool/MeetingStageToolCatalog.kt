@@ -42,6 +42,15 @@ internal object MeetingStageToolCatalog {
                                 .put("description", "阶段 id（如 plan / build / verify / opinions / synthesis）。"),
                         )
                         .put(
+                            "verdict",
+                            JSONObject()
+                                .put("type", "string")
+                                .put("maxLength", 4_000)
+                                .put("description", "验收阶段可选：审查角色的结论 JSON " +
+                                    "{\"status\":\"pass|fail|blocked\",\"evidence\":[...],\"issues\":[...]}；" +
+                                    "没有证据的 pass 会被记为未通过。"),
+                        )
+                        .put(
                             "note",
                             JSONObject()
                                 .put("type", "string")
@@ -69,12 +78,26 @@ internal class MeetingStageExecutor(private val conversationKey: String, private
         }
         val templateId = io.github.mangi.eta.agent.meeting.MeetingRoomStore.find(context, roomId)?.template
             ?: io.github.mangi.eta.data.model.MeetingTemplateCatalog.DEFAULT_ID
+        val rawVerdict = args.optString("verdict").trim()
+        val verdict = if (rawVerdict.isBlank()) {
+            null
+        } else {
+            io.github.mangi.eta.agent.subagent.TeamStageVerification.parse(rawVerdict)?.let { parsed ->
+                val passed = parsed.status == "pass" && parsed.evidence.isNotEmpty()
+                io.github.mangi.eta.agent.meeting.MeetingVerification(
+                    status = if (passed) "pass" else parsed.status,
+                    evidence = parsed.evidence,
+                    issues = parsed.issues,
+                )
+            }
+        }
         val message = MeetingStageStore.advance(
             conversationKey = conversationKey,
             roomId = roomId,
             templateId = templateId,
             stageId = stage,
             note = args.optString("note").trim(),
+            verification = verdict,
         )
         return JSONObject()
             .put("ok", true)

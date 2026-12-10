@@ -6,6 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
+/** 验收结论：审查角色给出的证据判定。 */
+internal data class MeetingVerification(
+    val status: String,
+    val evidence: List<String>,
+    val issues: List<String>,
+)
+
 /** 会议室当前阶段快照。 */
 internal data class MeetingStageSnapshot(
     val roomId: String,
@@ -14,6 +21,7 @@ internal data class MeetingStageSnapshot(
     val stageIndex: Int,
     val stageTotal: Int,
     val note: String = "",
+    val verification: MeetingVerification? = null,
     val updatedAt: Long = 0L,
 )
 
@@ -35,6 +43,7 @@ internal object MeetingStageStore {
         templateId: String,
         stageId: String,
         note: String = "",
+        verification: MeetingVerification? = null,
     ): String {
         val template = MeetingTemplateCatalog.find(templateId)
             ?: MeetingTemplateCatalog.find(MeetingTemplateCatalog.DEFAULT_ID)
@@ -51,6 +60,7 @@ internal object MeetingStageStore {
             stageIndex = index + 1,
             stageTotal = stages.size,
             note = note,
+            verification = verification,
             updatedAt = System.currentTimeMillis(),
         )
         states[conversationKey] = snapshot

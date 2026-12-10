@@ -108,7 +108,9 @@ internal class SubagentExecutor(
         } else {
             val catalog = SubagentProfileCatalog.listAll()
             val customRole = args.optString("role").trim()
-            val customTools = args.optJSONArray("tools").toStringList()
+            // 会议室席位里显式配的工具白名单优先于模型自己填的 tools。
+            val seatDeclared = seatTools(requestedType)?.takeIf { it.isNotEmpty() }
+            val customTools = seatDeclared ?: args.optJSONArray("tools").toStringList()
             val profile = SubagentProfile.resolve(
                 name = requestedType,
                 catalog = catalog,
