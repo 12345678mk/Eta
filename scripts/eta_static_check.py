@@ -222,6 +222,48 @@ def changed_files() -> list[pathlib.Path]:
     return files
 
 
+def deleted_symbols() -> dict[str, str]:
+    """从 git diff 里找出被删除的顶层/成员声明名 → 文件。"""
+    diff = subprocess.run(
+        ["git", "-C", str(ROOT), "diff", "HEAD~1", "--unified=0", "--", "*.kt"],
+        capture_output=True, text=True, check=False,
+    ).stdout
+    removed: dict[str, str] = {}
+    for line in diff.splitlines():
+        if not line.startswith("-") or line.startswith("---"):
+            continue
+        body = line[1:]
+        m = re.match(r"\s*(?:internal |private |public |protected |const |lateinit |override |suspend |inline |operator |infix )*"
+                     r"(?:const\s+)?(?:val|var|fun|object|class|interface|typealias)\s+"
+                     r"(?:<[^>]+>\s*)?(?:[A-Za-z_][A-Za-z0-9_<>?,.\s]*\.)?([A-Za-z_][A-Za-z0-9_]*)", body)
+        if m:
+            removed.setdefault(m.group(1), body.strip())
+    return removed
+
+
+def check_removed_symbols(contents) -> list[str]:
+    """被删掉的声明如果还在别处被引用，就是 unresolved reference。"""
+    removed = deleted_symbols()
+    if not removed:
+        return []
+    problems = []
+    for path, text in contents.items():
+        for name, origin in removed.items():
+            if len(name) < 3:
+                continue
+            pattern = re.compile(rf"\b{re.escape(name)}\b")
+            hits = [line for line in text.splitlines() if pattern.search(line)]
+            if not hits:
+                continue
+            # 声明行本身不算引用
+            if all(origin.split("(")[0].split("=")[0].strip().endswith(name) for line in hits[:1]) and len(hits) <= 1:
+                continue
+            problems.append(
+                f"{path.relative_to(ROOT)}: 仍引用已删除的声明 {name}（原：{origin[:60]}）"
+            )
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--changed", action="store_true", help="只检查 git 改动的文件（默认）")
@@ -234,6 +276,7 @@ def main() -> int:
     else:
         paths = changed_files()
     problems = check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons)
+    problems += check_removed_symbols(contents)
 
     if not problems:
         print(f"静态自查通过：检查 {len(paths)} 个文件，无问题。")

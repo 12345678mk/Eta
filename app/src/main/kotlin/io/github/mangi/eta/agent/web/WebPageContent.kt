@@ -33,6 +33,9 @@ internal class WebPageContentException(val code: String, message: String) : Ille
 /** 只处理调用方已经取得的文本；HTML 解析不发起请求或执行脚本。 */
 internal object WebPageContent {
     const val MAX_INPUT_CHARS = 512_000
+    /** 默认值；实际生效值由「限制」页的限额决定（见 LimitCatalog）。 */
+    const val MAX_CONTENT_CHARS = 200_000
+    const val MAX_LINKS = 200
     const val MAX_LINK_URL_CHARS = 4_096
     const val MAX_LINK_TEXT_CHARS = 200
     const val MAX_LINK_TOTAL_CHARS = 24_000
