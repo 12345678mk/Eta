@@ -101,6 +101,21 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
+        stage?.verification?.let { verdict ->
+            Text(
+                text = if (verdict.status == "pass") {
+                    "  验收通过 · ${verdict.evidence.size} 条证据"
+                } else {
+                    "  验收未通过（${verdict.status}）"
+                },
+                fontSize = 11.sp,
+                color = if (verdict.status == "pass") {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.error
+                },
+            )
+        }
         members.forEach { (id, display) ->
             val active = state.steps.any { it.title.contains(display) || it.title.contains(id) }
             Text(
