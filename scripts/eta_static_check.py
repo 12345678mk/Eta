@@ -65,6 +65,7 @@ def scan() -> tuple[dict, dict, dict, dict, dict, dict, dict]:
     top_level: dict[str, set[str]] = defaultdict(set)   # package -> names
     ext_fun: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))   # owner -> name -> packages
     ext_prop: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    ext_members: dict[str, set[str]] = defaultdict(set)
     sealed_children: dict[str, set[str]] = defaultdict(set)
     contents: dict[pathlib.Path, str] = {}
     known_layout: set[str] = set()
@@ -86,6 +87,7 @@ def scan() -> tuple[dict, dict, dict, dict, dict, dict, dict]:
             m = EXT_FUN.match(line)
             if m:
                 ext_fun[m.group(1)][m.group(2)].add(package)
+                ext_members[m.group(2)].add(package)
                 continue
             m = EXT_PROP.match(line)
             if m:
@@ -113,10 +115,10 @@ def scan() -> tuple[dict, dict, dict, dict, dict, dict, dict]:
                 if parent in sealed_children:
                     sealed_children[parent].add(child)
 
-    return top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons
+    return top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons, ext_members
 
 
-def check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons) -> list[str]:
+def check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons, ext_members) -> list[str]:
     problems: list[str] = []
     modifier_use = re.compile(r"\bModifier\.([a-z][A-Za-z0-9_]*)")
     icon_use = re.compile(r"\bIcons\.(?:AutoMirrored\.)?Rounded\.([A-Z][A-Za-z0-9_]*)")
@@ -279,12 +281,12 @@ def main() -> int:
     parser.add_argument("--all", action="store_true", help="扫描全项目（只作体检报告）")
     args = parser.parse_args()
 
-    top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons = scan()
+    top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons, ext_members = scan()
     if args.all:
         paths = list(kotlin_files())
     else:
         paths = changed_files()
-    problems = check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons)
+    problems = check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons, ext_members)
     problems += check_removed_symbols(contents)
 
     if not problems:
