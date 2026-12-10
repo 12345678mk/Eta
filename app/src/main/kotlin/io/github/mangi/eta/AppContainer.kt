@@ -91,6 +91,16 @@ internal class AppContainer(
             }
         }
         applicationScope.launch {
+            // 首次启动把内置专家与技能迁入资料库：知识不再锁在专家里，任何会话都能读。
+            runCatching {
+                io.github.mangi.eta.agent.library.LibraryStore.seedFromBuiltinSources(appContext)
+            }.onFailure { throwable ->
+                AndroidAgentLogger.warn(
+                    "Library seeding failed: type=${throwable.safeLogType()}",
+                )
+            }
+        }
+        applicationScope.launch {
             // 刷新“是否有可用搜索后端”的标记：没有可用后端时不向模型暴露 web_search。
             runCatching {
                 WebToolsSettingsRepository.refreshSearchAvailability(appContext)

@@ -587,6 +587,18 @@ internal class AgentRuntimeRunExecutor(
                 assistantScreenContext = request.assistantScreenContext,
                 extraSystemContext = listOfNotNull(
                     scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
+                    // 资料库：按本轮输入自动挑相关段落注入（专家正文、技能文档、你的资料）。
+                    // 知识不再锁在某个专家里——任何会话都读得到。
+                    io.github.mangi.eta.agent.library.LibraryStore
+                        .relevantExcerpts(
+                            appContext,
+                            request.prompt,
+                            io.github.mangi.eta.data.repository.LimitsRepository.limit(
+                                io.github.mangi.eta.data.model.LimitCatalog.LIBRARY_INJECTION_CHARS,
+                            ),
+                        )
+                        .takeIf { it.isNotBlank() }
+                        ?.let { excerpts -> "<library_excerpts>\n" + excerpts + "\n</library_excerpts>" },
                     activeExpert?.persona?.takeIf { it.isNotBlank() }
                         ?.let { persona ->
                             val roster = teamRoster(activeExpert)
