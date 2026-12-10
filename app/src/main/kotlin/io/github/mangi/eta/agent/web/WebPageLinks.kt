@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.web
 
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -17,7 +19,8 @@ internal class WebPageLinks {
         if ((!parsed.scheme.equals("http", true) && !parsed.scheme.equals("https", true)) || parsed.rawAuthority.isNullOrBlank()) return null
         byUrl[url]?.let { return it }
         val text = takeCompleteCharacters(label.replace(WHITESPACE, " ").trim().ifBlank { url }, WebPageContent.MAX_LINK_TEXT_CHARS)
-        if (url.length > WebPageContent.MAX_LINK_URL_CHARS || byUrl.size >= WebPageContent.MAX_LINKS ||
+        if (url.length > WebPageContent.MAX_LINK_URL_CHARS ||
+            byUrl.size >= LimitsRepository.limit(LimitCatalog.WEB_PAGE_MAX_LINKS) ||
             retainedChars + url.length + text.length > WebPageContent.MAX_LINK_TOTAL_CHARS
         ) {
             truncated = true

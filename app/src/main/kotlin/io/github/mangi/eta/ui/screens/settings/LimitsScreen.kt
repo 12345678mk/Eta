@@ -73,6 +73,7 @@ internal fun LimitsScreen(
             item(key = "limit_group_$group") { SmallTitle(group) }
             LimitCatalog.inGroup(group).forEach { definition ->
                 val current = overrides[definition.key] ?: definition.defaultValue
+                val active = LimitCatalog.isActive(definition.key)
                 val editing = editingKey == definition.key
                 item(key = "limit_${definition.key}") {
                     Card(
@@ -82,8 +83,12 @@ internal fun LimitsScreen(
                     ) {
                         BasicComponent(
                             title = definition.title,
-                            summary = "${current}${definition.unit} · ${definition.summary}",
-                            onClick = { if (!editing) beginEdit(definition, current) },
+                            summary = if (active) {
+                                "${current}${definition.unit} · ${definition.summary}"
+                            } else {
+                                "${current}${definition.unit} · ${definition.summary}（对应功能尚未落地，暂不可改）"
+                            },
+                            onClick = { if (active && !editing) beginEdit(definition, current) },
                         )
                         if (editing) {
                             val parsed = editText.toIntOrNull()

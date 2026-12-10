@@ -56,6 +56,7 @@ internal object LimitCatalog {
     const val WEB_SEARCH_SNIPPET_CHARS = "web.search.snippetChars"
     const val WEB_SEARCH_RESULT_CHARS = "web.search.resultChars"
     const val WEB_PAGE_MAX_CHARS = "web.page.maxChars"
+    const val WEB_PAGE_OUTPUT_CHARS = "web.page.outputChars"
     const val WEB_PAGE_MAX_LINKS = "web.page.maxLinks"
 
     // —— 资料库 ——
@@ -139,6 +140,10 @@ internal object LimitCatalog {
             GROUP_WEB, 200_000, 1_000, 2_000_000, "字",
         ),
         LimitDefinition(
+            WEB_PAGE_OUTPUT_CHARS, "单页返回长度", "单次分页返回的正文上限",
+            GROUP_WEB, 16_000, 500, 200_000, "字",
+        ),
+        LimitDefinition(
             WEB_PAGE_MAX_LINKS, "网页链接数量", "抓取网页时最多保留多少链接",
             GROUP_WEB, 200, 10, 2_000, "个",
         ),
@@ -197,6 +202,19 @@ internal object LimitCatalog {
     )
 
     fun find(key: String): LimitDefinition? = ALL.firstOrNull { it.key == key }
+
+    /**
+     * 已登记但对应功能尚未落地的项：先展示出来（让用户知道将来能调），
+     * 但不允许修改，避免“改了没反应”的假象。
+     */
+    val PENDING_KEYS: Set<String> = setOf(
+        WEB_SEARCH_QUERY_CHARS, WEB_SEARCH_TITLE_CHARS, WEB_SEARCH_SNIPPET_CHARS, WEB_SEARCH_RESULT_CHARS,
+        LIBRARY_INJECTION_CHARS, LIBRARY_SEARCH_RESULTS, LIBRARY_ENTRY_CHARS, LIBRARY_MAX_ENTRIES,
+        ROOM_MAX_MEMBERS, ROOM_MAX_CALLS, ROOM_MAX_TOKENS, ROOM_PARALLEL, ROOM_PROPOSAL_QUEUE,
+        DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_SEC, DOWNLOAD_SOURCE_COOLDOWN_HOURS, DOWNLOAD_MAX_FILES,
+    )
+
+    fun isActive(key: String): Boolean = key !in PENDING_KEYS
 
     fun groups(): List<String> = ALL.map { it.group }.distinct()
 

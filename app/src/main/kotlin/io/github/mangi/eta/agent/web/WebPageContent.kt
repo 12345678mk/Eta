@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.web
 
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import java.util.Locale
 
 internal data class WebPageLink(val id: Int, val text: String, val url: String)
@@ -31,9 +33,6 @@ internal class WebPageContentException(val code: String, message: String) : Ille
 /** 只处理调用方已经取得的文本；HTML 解析不发起请求或执行脚本。 */
 internal object WebPageContent {
     const val MAX_INPUT_CHARS = 512_000
-    const val MAX_CONTENT_CHARS = 200_000
-    const val MAX_PAGE_CHARS = 16_000
-    const val MAX_LINKS = 200
     const val MAX_LINK_URL_CHARS = 4_096
     const val MAX_LINK_TEXT_CHARS = 200
     const val MAX_LINK_TOTAL_CHARS = 24_000
@@ -65,7 +64,7 @@ internal object WebPageContent {
             return WebPageDocument(finalUrl, html.title, html.content, mime, format, html.links,
                 reasons.isNotEmpty(), reasons, html.linksTruncated, html.titleTruncated)
         }
-        val content = takeCompleteCharacters(input, MAX_CONTENT_CHARS)
+        val content = takeCompleteCharacters(input, LimitsRepository.limit(LimitCatalog.WEB_PAGE_MAX_CHARS))
         if (content.length < input.length) reasons += "content_limit"
         val links = WebPageLinks()
         links.addPlainTextLinks(content, ensureActive)
@@ -74,14 +73,14 @@ internal object WebPageContent {
             reasons.isNotEmpty(), reasons, links.truncated)
     }
 
-    fun page(document: WebPageDocument, offsetChars: Int = 0, maxChars: Int = MAX_PAGE_CHARS): WebPageContentPage {
+    fun page(document: WebPageDocument, offsetChars: Int = 0, maxChars: Int = LimitsRepository.limit(LimitCatalog.WEB_PAGE_OUTPUT_CHARS)): WebPageContentPage {
         if (offsetChars !in 0..document.content.length || maxChars <= 0) {
             throw WebPageContentException("INVALID_CONTENT_RANGE", "正文分页范围无效")
         }
         if (offsetChars > 0 && offsetChars < document.content.length &&
             document.content[offsetChars].isLowSurrogate() && document.content[offsetChars - 1].isHighSurrogate()
         ) throw WebPageContentException("INVALID_CONTENT_OFFSET", "正文游标位于 Unicode 字符中间，请使用上次 next_offset_chars")
-        val end = completeCharacterEnd(document.content, (offsetChars.toLong() + maxChars.coerceAtMost(MAX_PAGE_CHARS)).coerceAtMost(document.content.length.toLong()).toInt())
+        val end = completeCharacterEnd(document.content, (offsetChars.toLong() + maxChars.coerceAtMost(LimitsRepository.limit(LimitCatalog.WEB_PAGE_OUTPUT_CHARS))).coerceAtMost(document.content.length.toLong()).toInt())
         if (end == offsetChars && offsetChars < document.content.length) {
             throw WebPageContentException("CONTENT_PAGE_TOO_SMALL", "分页上限不足以返回一个完整 Unicode 字符")
         }
