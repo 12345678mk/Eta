@@ -8,11 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.agent.meeting.MeetingRoomStore
+import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.MeetingRoom
 import io.github.mangi.eta.data.model.MeetingTemplateCatalog
 import io.github.mangi.eta.ui.components.FooterHint
@@ -38,6 +40,8 @@ internal fun MeetingRoomsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val defaultRoomId by SettingsDataStore.defaultMeetingRoomFlow()
+        .collectAsStateWithLifecycle(initialValue = "")
     var reload by remember { mutableStateOf(0) }
     var rooms by remember { mutableStateOf<List<MeetingRoom>>(emptyList()) }
 
@@ -102,6 +106,16 @@ internal fun MeetingRoomsScreen(
                         title = "预算：调用 ${room.budget.maxCalls} · token ${room.budget.maxTokens} · 并行 ${room.budget.parallel}",
                         summary = "增员策略：" + if (room.memberApproval == "auto") "允许自主增员（留审计）" else "每次增员都需你批准",
                         enabled = false,
+                    )
+                    BasicComponent(
+                        title = if (room.id == defaultRoomId) "✓ 这是默认会议室" else "设为默认会议室",
+                        summary = "默认房间会被会话里的团队会直接采用（成员与模型按房间配置）",
+                        onClick = {
+                            scope.launch {
+                                SettingsDataStore.setDefaultMeetingRoom(room.id)
+                                reload += 1
+                            }
+                        },
                     )
                     BasicComponent(
                         title = "删除会议室",

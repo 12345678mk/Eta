@@ -17,6 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.agent.expert.CurrentConversation
+import io.github.mangi.eta.agent.meeting.MeetingRoomStore
+import io.github.mangi.eta.agent.meeting.MeetingStageStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.agent.expert.ExpertCatalog
 import io.github.mangi.eta.agent.overlay.panel.AgentTimelineStore
 import io.github.mangi.eta.data.datastore.SettingsDataStore
@@ -29,9 +32,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 @Composable
 internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var teamName by remember { mutableStateOf("") }
     var members by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var roomName by remember { mutableStateOf("") }
+    var stageLine by remember { mutableStateOf("") }
     var tick by remember { mutableStateOf(0) }
+    val stageSnapshots by MeetingStageStore.snapshots.collectAsStateWithLifecycle(initialValue = emptyMap())
 
     LaunchedEffect(tick) {
         val bound = runCatching { SettingsDataStore.cachedDefaultExpertId() }.getOrDefault("")
@@ -46,11 +53,24 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
             ?.members
             ?.mapNotNull { id -> ExpertCatalog.find(id)?.let { id to it.displayName } }
             .orEmpty()
+        val roomId = runCatching {
+            kotlinx.coroutines.runBlocking { SettingsDataStore.defaultMeetingRoomFlow().first() }
+        }.getOrDefault("")
+        roomName = roomId.takeIf { it.isNotBlank() }?.let {
+            runCatching { MeetingRoomStore.find(context, it) }.getOrNull()?.name.orEmpty()
+        }.orEmpty()
         kotlinx.coroutines.delay(3000)
         tick += 1
     }
 
-    if (teamName.isBlank() || members.isEmpty()) return
+    val stage = stageSnapshots[CurrentConversation.id]
+    stageLine = stage?.let {
+        "阶段 ${it.stageIndex}/${it.stageTotal} · ${it.stageTitle}"
+    }.orEmpty()
+
+    if (teamName.isBlank() || members.isEmpty()) {
+        if (roomName.isBlank() || stageLine.isBlank()) return
+    }
 
     val state = AgentTimelineStore.state
     Row(
@@ -59,11 +79,27 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = teamName,
-            fontSize = 11.sp,
-            color = MiuixTheme.colorScheme.primary,
-        )
+        if (teamName.isNotBlank()) {
+            Text(
+                text = teamName,
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        if (roomName.isNotBlank()) {
+            Text(
+                text = "  房间 " + roomName,
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        if (stageLine.isNotBlank()) {
+            Text(
+                text = "  " + stageLine,
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
         members.forEach { (id, display) ->
             val active = state.steps.any { it.title.contains(display) || it.title.contains(id) }
             Text(
