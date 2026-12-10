@@ -33,6 +33,8 @@ internal class SubagentExecutor(
     private val mcpTools: JSONArray,
     private val executionContext: TerminalExecutionContext?,
     private val onProgress: (AgentEvent.SubagentProgress) -> Unit,
+    /** 会议室席位声明的工具白名单（按角色）；为空表示沿用 profile 默认。 */
+    private val seatTools: (String) -> List<String>? = { null },
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
     fun execute(
