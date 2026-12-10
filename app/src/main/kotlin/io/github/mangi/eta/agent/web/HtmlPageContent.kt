@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.web
 
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -31,7 +33,7 @@ internal object HtmlPageContent {
             ?: body
         val title = titleText.ifBlank { primary.select("h1").firstOrNull()?.text().orEmpty() }
         val links = WebPageLinks()
-        val output = HtmlTextBuffer(WebPageContent.MAX_CONTENT_CHARS)
+        val output = HtmlTextBuffer(LimitsRepository.limit(LimitCatalog.WEB_PAGE_MAX_CHARS))
         var preformattedDepth = 0
         NodeTraversor.traverse(object : NodeVisitor {
             override fun head(node: Node, depth: Int) {

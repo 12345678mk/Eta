@@ -90,6 +90,7 @@ import io.github.mangi.eta.ui.screens.memory.AgentMemoryScreen
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.LimitsScreen
+import io.github.mangi.eta.ui.screens.settings.DownloadSourcesScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
 import io.github.mangi.eta.ui.screens.settings.ExpertListScreen
@@ -557,6 +558,9 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.Limits>(swipeDismiss = activeSwipeDismiss) {
                         LimitsScreen(onBack = ::popRoute)
+                    }
+                    entry<AppRoute.DownloadSources>(swipeDismiss = activeSwipeDismiss) {
+                        DownloadSourcesScreen(onBack = ::popRoute)
                     }
                     entry<AppRoute.TaskTimeline>(swipeDismiss = activeSwipeDismiss) {
                         TaskTimelineScreen(onBack = ::popRoute)

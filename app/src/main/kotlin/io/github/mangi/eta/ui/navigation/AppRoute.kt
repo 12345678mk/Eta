@@ -58,8 +58,10 @@ sealed interface AppRoute : NavKey {
     data object PromptOverrides : AppRoute
 
     @Serializable
-    @Serializable
     data object Limits : AppRoute
+
+    @Serializable
+    data object DownloadSources : AppRoute
 
     @Serializable
     data object TaskTimeline : AppRoute

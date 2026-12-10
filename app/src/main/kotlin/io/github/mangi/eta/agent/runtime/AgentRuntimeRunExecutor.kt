@@ -174,7 +174,6 @@ internal class AgentRuntimeRunExecutor(
                 )
             }
             val memoryEnabled = runBlocking { AgentMemoryRepository.isEnabled() }
-            runBlocking { runCatching { SettingsDataStore.networkProxySettings() } }
             runBlocking { runCatching { SettingsDataStore.userChoiceSettings() } }
             // 记忆信号：用户明确要求记住时，生成待确认草稿（不直接入库）
             if (MEMORY_SIGNAL.containsMatchIn(request.prompt)) {

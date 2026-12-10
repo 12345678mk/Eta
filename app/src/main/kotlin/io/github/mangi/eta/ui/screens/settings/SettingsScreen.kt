@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Info
@@ -667,6 +668,12 @@ private fun SettingsPageContent(
                     summary = "按片段覆盖系统提示，改完即生效",
                     startAction = { SettingsIcon(Icons.Rounded.Description) },
                     onClick = { onNavigate(AppRoute.PromptOverrides) },
+                )
+                ArrowPreference(
+                    title = "下载源",
+                    summary = "内置镜像与常用直链，可体检、加自定义源",
+                    startAction = { SettingsIcon(Icons.Rounded.Download) },
+                    onClick = { onNavigate(AppRoute.DownloadSources) },
                 )
                 ArrowPreference(
                     title = "限制",

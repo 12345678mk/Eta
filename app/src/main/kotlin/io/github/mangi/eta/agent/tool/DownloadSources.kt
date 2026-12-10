@@ -55,6 +55,46 @@ internal object DownloadSources {
         return dir
     }
 
+    /** 写入或覆盖一个自定义源。 */
+    fun addCustom(context: Context, entry: DownloadSourceEntry) {
+        val file = customSourcesFile(context)
+        val merged = (readCustom(context).filterNot { it.id == entry.id } + entry)
+        val array = JSONArray()
+        merged.forEach { item ->
+            array.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("name", item.name)
+                    .put("kind", item.kind)
+                    .put("tags", JSONArray(item.tags))
+                    .put("urls", JSONArray(item.urls)),
+            )
+        }
+        val root = JSONObject().put("version", 1).put("sources", array)
+        runCatching { file.writeText(root.toString(), Charsets.UTF_8) }
+        refresh(context)
+    }
+
+    /** 删除一个自定义源。 */
+    fun removeCustom(context: Context, id: String) {
+        val file = customSourcesFile(context)
+        val merged = readCustom(context).filterNot { it.id == id }
+        val array = JSONArray()
+        merged.forEach { item ->
+            array.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("name", item.name)
+                    .put("kind", item.kind)
+                    .put("tags", JSONArray(item.tags))
+                    .put("urls", JSONArray(item.urls)),
+            )
+        }
+        val root = JSONObject().put("version", 1).put("sources", array)
+        runCatching { file.writeText(root.toString(), Charsets.UTF_8) }
+        refresh(context)
+    }
+
     private fun load(context: Context): DownloadSourceCatalog {
         val builtin = readAsset(context)
         val custom = readCustom(context)

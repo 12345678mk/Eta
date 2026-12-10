@@ -9,6 +9,21 @@ stage: once
 
 # 下载（抗波动版）
 
+## 0.1 优先用 `download` 工具（系统内置源库）
+
+系统现在内置了**下载源库**（GitHub 加速镜像 + 国内外包管理镜像 + 常用工具直链），
+并提供 `download` 工具：自动做域名白名单校验、镜像竞速、sha256 校验与体积上限。
+
+**能用 `download` 就用 `download`**，不要自己拼镜像列表：
+
+```json
+{ "url": "https://github.com/owner/repo/releases/download/v1.0/file.zip", "dest": "file.zip" }
+```
+
+- 只允许下载源库白名单内的域名；其他站点请让用户在「设置 → 下载源」加成自定义源；
+- 镜像竞速与冷却由系统处理，失败会自动换源；
+- 需要落盘路径、后台断点续传、超大文件多连接时，再用下面的 shell 方案。
+
 ## 0. 优先级：能不下就不下
 
 1. 本机已有？`command -v xxx`、`ls ~/workspace/downloads`、`find / -name "xxx*" 2>/dev/null | head`。

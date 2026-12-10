@@ -63,7 +63,14 @@ internal class DownloadExecutor(
         }
 
         val candidates = catalog.candidatesFor(url)
-        val ranked = rankByReachability(candidates)
+        val health = DownloadHealth.load(context)
+        val cooldownHours = DownloadHealth.cooldownHours()
+        val usable = candidates.filterNot { candidate ->
+            val host = runCatching { java.net.URI(candidate).host }.getOrNull()
+            val entry = host?.let { health[it] }
+            DownloadHealth.isCoolingDown(entry, cooldownHours)
+        }
+        val ranked = rankByReachability(if (usable.isEmpty()) candidates else usable)
         if (ranked.isEmpty()) {
             return@withContext error("DOWNLOAD_UNREACHABLE", "所有候选地址都连不上")
         }
@@ -74,14 +81,17 @@ internal class DownloadExecutor(
             val outcome = fetchToFile(candidate, target, maxBytes)
             if (outcome.error != null) {
                 lastError = outcome.error
+                markHealth(context, candidate, ok = false, latencyMs = 0L)
                 continue
             }
             val digest = sha256Of(target)
             if (expectedSha != null && digest != expectedSha) {
                 target.delete()
                 lastError = "校验失败：期望 sha256=$expectedSha，实际 $digest"
+                markHealth(context, candidate, ok = false, latencyMs = 0L)
                 continue
             }
+            markHealth(context, candidate, ok = true, latencyMs = System.currentTimeMillis() - started)
             return@withContext success(
                 target = target,
                 source = candidate,
@@ -91,6 +101,20 @@ internal class DownloadExecutor(
             )
         }
         error("DOWNLOAD_FAILED", lastError ?: "下载失败")
+    }
+
+    /** 记录一次下载结果：成功清零失败计数，失败累加（达到 2 次进入冷却）。 */
+    private fun markHealth(context: Context, url: String, ok: Boolean, latencyMs: Long) {
+        val host = runCatching { java.net.URI(url).host }.getOrNull() ?: return
+        val health = DownloadHealth.load(context).toMutableMap()
+        val previous = health[host]
+        health[host] = DownloadHealth.Entry(
+            ok = ok,
+            latencyMs = latencyMs,
+            checkedAt = System.currentTimeMillis(),
+            failures = if (ok) 0 else (previous?.failures ?: 0) + 1,
+        )
+        DownloadHealth.save(context, health)
     }
 
     private data class FetchOutcome(val error: String? = null)
