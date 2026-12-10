@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model.provider.gemini
 
+import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
+
 import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.data.model.ProviderTypes
@@ -14,6 +16,8 @@ import java.io.ByteArrayInputStream
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import io.github.mangi.eta.agent.model.AgentContextCompactor
 import io.github.mangi.eta.agent.model.AgentConversationCodec
@@ -26,6 +30,16 @@ import io.github.mangi.eta.agent.model.provider.ProviderRequest
 import io.github.mangi.eta.agent.model.provider.ProviderResponse
 
 class GeminiRuntimeIntegrationTest {
+    @Before
+    fun enableLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(true)
+    }
+
+    @After
+    fun resetLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(false)
+    }
+
     private val config = AgentModelClient.ModelConfig(
         providerType = ProviderTypes.GEMINI,
         baseUrl = "https://example.invalid/v1beta", apiKey = "fixture", model = "gemini-3.8-flash",

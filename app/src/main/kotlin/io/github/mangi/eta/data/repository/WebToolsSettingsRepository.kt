@@ -41,6 +41,11 @@ internal object WebToolsSettingsRepository {
 
     fun cachedSearchAvailable(): Boolean = searchAvailableCached
 
+    /** 测试用：直接设置“搜索后端可用”标记（生产环境由 [refreshSearchAvailability] 维护）。 */
+    fun setSearchAvailableForTesting(value: Boolean) {
+        searchAvailableCached = value
+    }
+
     suspend fun refreshSearchAvailability(context: Context): Boolean = withContext(Dispatchers.IO) {
         val settings = runCatching { settings() }.getOrDefault(WebToolsSettings())
         val credentials = runCatching { credentials(context) }.getOrDefault(WebToolsCredentials())

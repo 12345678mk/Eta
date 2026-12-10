@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model.provider.gemini
 
+import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
+
 import com.sun.net.httpserver.HttpServer
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
@@ -25,6 +27,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import io.github.mangi.eta.agent.model.AgentConversationCodec
 import io.github.mangi.eta.agent.model.SignedToolContext
@@ -39,6 +43,16 @@ import io.github.mangi.eta.agent.model.provider.ProviderResponse
 import io.github.mangi.eta.agent.model.provider.ProviderUrls
 
 class VertexGenerateContentTest {
+    @Before
+    fun enableLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(true)
+    }
+
+    @After
+    fun resetLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(false)
+    }
+
     @Test
     fun urlsResolveStandardGlobalRegionalMultiregionAndCustomProxyEndpoints() {
         for ((location, hostname) in listOf(

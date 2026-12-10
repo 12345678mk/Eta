@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
+
 import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
@@ -15,6 +17,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import io.github.mangi.eta.agent.model.catalog.AgentToolCatalog
 import io.github.mangi.eta.agent.model.catalog.AgentToolSchema
@@ -35,6 +39,16 @@ import io.github.mangi.eta.agent.model.provider.openai.OpenAiRequestMessages
 import io.github.mangi.eta.agent.model.provider.openai.ResponsesRequestBuilder
 
 class AgentModelClientLoopTest {
+    @Before
+    fun enableLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(true)
+    }
+
+    @After
+    fun resetLocalWebSearch() {
+        WebToolsSettingsRepository.setSearchAvailableForTesting(false)
+    }
+
     @Test
     fun localWebToolsAttachDeduplicatedSourcesToFinalAnswer() {
         val events = mutableListOf<AgentEvent>()

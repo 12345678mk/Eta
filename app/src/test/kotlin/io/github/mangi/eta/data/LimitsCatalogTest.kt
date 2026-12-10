@@ -45,7 +45,8 @@ class LimitsCatalogTest {
         val definition = LimitCatalog.find(LimitCatalog.SUBAGENT_OUTPUT_CHARS)!!
         assertEquals(definition.minValue, definition.clamp(definition.minValue - 10_000))
         assertEquals(definition.maxValue, definition.clamp(definition.maxValue + 10_000))
-        assertEquals(42, definition.clamp(42))
+        val inside = (definition.minValue + definition.maxValue) / 2
+        assertEquals(inside, definition.clamp(inside))
     }
 
     @Test

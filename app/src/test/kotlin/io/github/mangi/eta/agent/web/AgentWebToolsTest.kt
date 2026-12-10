@@ -105,29 +105,36 @@ class AgentWebToolsTest {
         }
     }
 
-    @Test fun challengeAndHttpErrorsCannotLookLikeEmptySuccessfulSearch() {
+    @Test fun httpErrorsCannotLookLikeEmptySuccessfulSearch() {
         val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
-            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(202).message("Accepted")
-                .body("<form id='challenge-form'></form>".toResponseBody()).build()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(500).message("Server Error")
+                .body("upstream down").toResponseBody()).build()
         }).build()
-        AgentWebTools(WebHttpTransport(client)).use { tools ->
+        AgentWebTools(
+            WebHttpTransport(client),
+            runtimeConfig = { WebToolsRuntimeConfig(searchBackend = WebToolBackend.SEARXNG, searxngUrl = "https://searx.example.com") },
+        ).use { tools ->
             val result = call(tools, "web_search", JSONObject().put("query", "example"))
             assertFalse(result.getBoolean("ok"))
-            assertEquals("SEARCH_CHALLENGE", result.getString("code"))
+            assertEquals("WEB_HTTP_ERROR", result.getString("code"))
         }
     }
 
     @Test fun successfulSearchReturnsSourcesWithoutOpeningSharedBrowser() {
         val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .header("Content-Type", "text/html")
-                .body("<div id='links'><div class='web-result'><h2><a class='result__a' href='https://example.test/page'>来源</a></h2><div class='result__snippet'>摘要</div></div></div>".toResponseBody()).build()
+                .header("Content-Type", "application/json")
+                .body(
+                    """{"results":[{"title":"来源","url":"https://example.test/page","content":"摘要"}]}""".toResponseBody(),
+                ).build()
         }).build()
-        AgentWebTools(WebHttpTransport(client)).use { tools ->
+        AgentWebTools(
+            WebHttpTransport(client),
+            runtimeConfig = { WebToolsRuntimeConfig(searchBackend = WebToolBackend.SEARXNG, searxngUrl = "https://searx.example.com") },
+        ).use { tools ->
             val result = call(tools, "web_search", JSONObject().put("query", "example"))
             assertTrue(result.toString(), result.getBoolean("ok"))
-            assertEquals("duckduckgo_html", result.getString("provider"))
-            assertEquals("first_page", result.getString("scope"))
+            assertEquals("searxng", result.getString("provider"))
             assertEquals("https://example.test/page", result.getJSONArray("results").getJSONObject(0).getString("url"))
         }
     }
