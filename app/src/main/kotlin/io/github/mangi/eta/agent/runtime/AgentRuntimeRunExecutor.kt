@@ -142,6 +142,11 @@ internal class AgentRuntimeRunExecutor(
             )
             // 当前生效的会议室（默认房间）：房间里配的成员与模型优先于专家档位。
             val meetingRoom = MeetingRuntimeBridge.currentRoom(appContext)
+            // @点名：用户在本轮消息里 @了房间成员时，提示团长优先派给这些人。
+            val mentionedMembers = meetingRoom?.members.orEmpty()
+                .filter { member -> request.prompt.contains("@${member.role}", ignoreCase = true) }
+                .map { it.role }
+                .distinct()
             val teamBudgetTokens = activeExpert?.budgetTokens ?: 0
             val teamMaxMemberCalls = activeExpert?.maxMemberCalls ?: 0
             var teamTokensUsed = 0
@@ -618,6 +623,10 @@ internal class AgentRuntimeRunExecutor(
                     // 房间说明独立注入：没绑定专家时也要让模型知道自己按哪套流程、按哪些成员开会。
                     MeetingRuntimeBridge.rosterFor(meetingRoom)
                         .takeIf { it.isNotBlank() && activeExpert?.persona.isNullOrBlank() },
+                    mentionedMembers.takeIf { it.isNotEmpty() }?.let { names ->
+                        "<mentioned_members>\n本轮用户点名了：${names.joinToString("、")}。" +
+                            "优先派给被点名的成员；其余成员按流程需要再派。\n</mentioned_members>"
+                    },
                 ).joinToString("\n\n"),
                 toolFilter = combineToolFilters(
                     scheduledToolFilter,
