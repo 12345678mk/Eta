@@ -108,7 +108,7 @@ class AgentWebToolsTest {
     @Test fun httpErrorsCannotLookLikeEmptySuccessfulSearch() {
         val client = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(500).message("Server Error")
-                .body("upstream down").toResponseBody()).build()
+                .body("upstream down".toResponseBody()).build()
         }).build()
         AgentWebTools(
             WebHttpTransport(client),
