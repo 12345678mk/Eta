@@ -70,6 +70,9 @@ sealed interface AppRoute : NavKey {
     data class MeetingRoomEdit(val roomId: String? = null) : AppRoute
 
     @Serializable
+    data object Proposals : AppRoute
+
+    @Serializable
     data object TaskTimeline : AppRoute
 
     @Serializable

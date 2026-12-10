@@ -127,6 +127,8 @@ internal class AgentLocalTools(
 
     private val libraryExecutor = LibraryExecutor(context)
 
+    private val proposalExecutor = ProposalExecutor(context)
+
     private val webTools = AgentWebTools(
         transport = WebHttpTransport(AgentHttpClient.client),
         localNetworkAccess = { LocalNetworkPermission.accessState(context).name.lowercase(Locale.ROOT) },
@@ -276,6 +278,7 @@ internal class AgentLocalTools(
                 "browser_use" -> browserUse(args, toolCall.id)
                 "download" -> textResult(downloadExecutor.execute(args))
                 "library_search", "library_read" -> textResult(libraryExecutor.execute(toolCall.name, args))
+                "propose_member", "propose_library_item" -> textResult(proposalExecutor.execute(toolCall.name, args))
                 "web_search", "fetch_url" -> {
                     if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
                     else textResult(webTools.execute(toolCall.name, args))

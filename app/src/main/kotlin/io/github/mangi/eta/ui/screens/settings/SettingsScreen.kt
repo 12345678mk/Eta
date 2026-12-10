@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Compress
@@ -668,6 +669,12 @@ private fun SettingsPageContent(
                     summary = "按片段覆盖系统提示，改完即生效",
                     startAction = { SettingsIcon(Icons.Rounded.Description) },
                     onClick = { onNavigate(AppRoute.PromptOverrides) },
+                )
+                ArrowPreference(
+                    title = "待批准",
+                    summary = "AI 提议的新增成员与资料沉淀，由你点头才生效",
+                    startAction = { SettingsIcon(Icons.Rounded.Checklist) },
+                    onClick = { onNavigate(AppRoute.Proposals) },
                 )
                 ArrowPreference(
                     title = "下载源",
