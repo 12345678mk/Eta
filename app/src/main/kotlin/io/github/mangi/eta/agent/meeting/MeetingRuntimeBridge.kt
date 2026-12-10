@@ -6,8 +6,10 @@ import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.MeetingRoom
 import io.github.mangi.eta.data.model.MeetingSeat
 import io.github.mangi.eta.data.model.MeetingTemplateCatalog
+import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /**

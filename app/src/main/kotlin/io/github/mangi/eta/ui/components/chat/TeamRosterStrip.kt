@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.agent.expert.ExpertCatalog
 import io.github.mangi.eta.agent.overlay.panel.AgentTimelineStore
 import io.github.mangi.eta.data.datastore.SettingsDataStore
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

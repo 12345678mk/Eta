@@ -32,7 +32,7 @@ DECL_FUN = re.compile(r"^\s*(?:internal |private |public |protected |suspend |in
 DECL_TOP = re.compile(r"^\s*(?:internal |private |public |protected |const |lateinit |override )*"
                       r"(?:val|var)\s+([A-Za-z_][A-Za-z0-9_]*)")
 EXT_FUN = re.compile(r"^\s*(?:internal |private |public |protected |suspend |inline |operator |infix |tailrec )*"
-                     r"fun\s+(?:<[^>]+>\s*)?([A-Z][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+                     r"fun\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*(?:<[^>]*>)?)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 EXT_PROP = re.compile(r"^\s*(?:internal |private |public |protected )*"
                       r"(?:val|var)\s+([A-Z][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)")
 IMPORT = re.compile(r"^\s*import\s+([A-Za-z0-9_.]+)")
