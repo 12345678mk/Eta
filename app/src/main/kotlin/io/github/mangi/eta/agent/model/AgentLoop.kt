@@ -55,6 +55,11 @@ internal class AgentLoop(
     private val purpose: ProviderRequestPurpose = ProviderRequestPurpose.CHAT,
     private val roleplayContext: RoleplayRunContext? = null,
     initialSupplementIndex: Int = 0,
+    /**
+     * 模型准备出最终答复前的钩子：返回 true 表示已向对话注入内容，需要再走一轮。
+     * 用于收尾清理提醒（把本次产生的文件清单交给模型自己判断）。
+     */
+    beforeFinalAnswer: ((JSONArray) -> Boolean)? = null,
 ) {
     data class Result(
         val content: String,
@@ -324,6 +329,12 @@ internal class AgentLoop(
                 publishTranscript()
                 appendToolImages(round, outcomes)
                 publishTranscript()
+                round += 1
+                continue
+            }
+
+            // 模型准备收尾：先把本次产生的文件清单交给它自己判断要不要清理。
+            if (beforeFinalAnswer != null && beforeFinalAnswer(messages)) {
                 round += 1
                 continue
             }

@@ -125,6 +125,7 @@ internal object AgentModelClient {
         assistantScreenContext: String = "",
         extraSystemContext: String = "",
         toolFilter: ((JSONArray) -> JSONArray)? = null,
+        beforeFinalAnswer: ((JSONArray) -> Boolean)? = null,
         onContextSnapshot: (AgentContextSnapshot) -> Unit = {},
         onTranscript: (List<ConversationMessage>) -> Unit = {},
         onEvent: (AgentEvent) -> Unit = {}
@@ -259,6 +260,7 @@ internal object AgentModelClient {
             runController = runController,
             traceFormatter = traceFormatter,
             onEvent = onEvent,
+            beforeFinalAnswer = beforeFinalAnswer,
             purpose = if (rewriteReply) ProviderRequestPurpose.REPLY_REWRITE else ProviderRequestPurpose.CHAT,
             roleplayContext = roleplayContext,
             initialSupplementIndex = initialSupplementIndex,

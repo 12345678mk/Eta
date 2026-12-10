@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import android.content.Context
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.cleanup.WorkspaceFileSnapshot
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityKeeper
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.agent.model.AgentConversationCodec
@@ -540,7 +541,28 @@ internal class AgentRuntimeRunExecutor(
                     }
                 }
             }
+            // 收尾清理：把本次任务产生的文件清单交给模型自己判断要不要清。
+            val cleanupScanSince = System.currentTimeMillis()
+            var cleanupPrompted = false
             val completedResponse = AgentModelClient.complete(
+                beforeFinalAnswer = { messages ->
+                    if (!cleanupPrompted) {
+                        val files = WorkspaceFileSnapshot.newFilesSince(appContext, cleanupScanSince)
+                        if (files.isNotEmpty()) {
+                            cleanupPrompted = true
+                            messages.put(
+                                JSONObject()
+                                    .put("role", "user")
+                                    .put("content", buildCleanupReminder(files)),
+                            )
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                },
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
                 operationId = request.runId,
@@ -753,6 +775,37 @@ internal class AgentRuntimeRunExecutor(
             args.put("role", member.persona.take(2_000))
         }
         return call.copy(argumentsJson = args.toString())
+    }
+
+
+    /**
+     * 收尾清理提醒：把本次任务期间新建/修改的文件列给模型，由它自己决定哪些是无用产物。
+     * 判定权留给模型——它自己造的垃圾，它自己最清楚。
+     */
+    private fun buildCleanupReminder(files: List<io.github.mangi.eta.agent.cleanup.WorkspaceNewFile>): String {
+        val limit = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.DOWNLOAD_MAX_FILES,
+        ).coerceIn(10, 500)
+        val listed = files.take(limit)
+        val overflow = files.size - listed.size
+        return buildString {
+            append("[收尾清理]\n")
+            append("你本次任务在工作区留下了这些文件（本次任务期间新建或修改）：\n")
+            listed.forEach { file ->
+                append("- ")
+                append(file.relative)
+                append(" (")
+                append(file.sizeBytes)
+                append(" 字节)\n")
+            }
+            if (overflow > 0) append("- ……另有 $overflow 个文件未列出\n")
+            append("\n")
+            append("请判断哪些是本次任务产生、且对用户没有用的（测试脚本、临时日志、探针文件、")
+            append("下载的安装包、构建中间产物等），把它们删掉。\n")
+            append("必须保留：交付物、报告、用户需要的文件；以及本次任务之前就存在的文件。\n")
+            append("用你自己的文件/终端工具清理，不要动清单之外的文件。\n")
+            append("清完用一句话说明删了哪些、保留了哪些，不要为此重跑业务步骤。")
+        }
     }
 
     private fun teamRoster(expert: io.github.mangi.eta.agent.expert.Expert): String {
