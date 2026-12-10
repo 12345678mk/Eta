@@ -12,6 +12,8 @@ import io.github.mangi.eta.agent.skill.SkillContext
 import io.github.mangi.eta.agent.terminal.TerminalExecutionContext
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -147,7 +149,7 @@ internal class SubagentExecutor(
             subagentId = subagentId,
             subagentType = profile.name,
             description = description,
-            prompt = prompt.truncateWithEllipsis(MAX_SNAPSHOT_PROMPT_CHARS),
+            prompt = prompt.truncateWithEllipsis(LimitsRepository.limit(LimitCatalog.SUBAGENT_SNAPSHOT_PROMPT_CHARS)),
             model = modelLabel,
             resumed = isResume,
         )
@@ -655,7 +657,7 @@ internal class SubagentExecutor(
         fun markCompleted(content: String) = synchronized(lock) {
             finishRunningThinkingSteps()
             status = SubagentActivitySnapshot.STATUS_COMPLETED
-            finalOutput = content.trim().takeUtf16Safe(MAX_OUTPUT_CHARS)
+            finalOutput = content.trim().takeUtf16Safe(LimitsRepository.limit(LimitCatalog.SUBAGENT_OUTPUT_CHARS))
             val tools = toolCount()
             currentAction = if (tools > 0) {
                 AppStrings.get(R.string.subagent_completed_with_tools, "完成 · %1\$d 次工具调用", tools)
@@ -668,7 +670,7 @@ internal class SubagentExecutor(
             finishAllRunningSteps(SubagentStepSnapshot.STATUS_FAILED)
             status = SubagentActivitySnapshot.STATUS_FAILED
             errorText = error.takeUtf16Safe(1_000)
-            if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(MAX_OUTPUT_CHARS)
+            if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(LimitsRepository.limit(LimitCatalog.SUBAGENT_OUTPUT_CHARS))
             currentAction = error.lineSequence().firstOrNull()?.takeUtf16Safe(80)
                 ?: AppStrings.get(R.string.subagent_i18n_action_failed, "执行失败")
         }
@@ -678,7 +680,7 @@ internal class SubagentExecutor(
             status = SubagentActivitySnapshot.STATUS_CANCELLED
             val stopped = AppStrings.get(R.string.subagent_status_stopped, "已停止")
             errorText = stopped
-            if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(MAX_OUTPUT_CHARS)
+            if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(LimitsRepository.limit(LimitCatalog.SUBAGENT_OUTPUT_CHARS))
             currentAction = stopped
         }
 
@@ -688,7 +690,7 @@ internal class SubagentExecutor(
                 .map { it.toString().trim() }
                 .filter { it.isNotEmpty() }
                 .joinToString("\n\n")
-                .takeLastUtf16Safe(MAX_OUTPUT_CHARS)
+                .takeLastUtf16Safe(LimitsRepository.limit(LimitCatalog.SUBAGENT_OUTPUT_CHARS))
         }
 
         fun toolCount(): Int = synchronized(lock) {
@@ -699,7 +701,8 @@ internal class SubagentExecutor(
             val liveOutput = if (finalOutput.isNotBlank()) {
                 finalOutput
             } else {
-                roundTexts.values.lastOrNull()?.toString()?.trim().orEmpty().takeLastUtf16Safe(MAX_OUTPUT_CHARS)
+                roundTexts.values.lastOrNull()?.toString()?.trim().orEmpty()
+                    .takeLastUtf16Safe(LimitsRepository.limit(LimitCatalog.SUBAGENT_OUTPUT_CHARS))
             }
             val settled = latestTurnUsage
             val pending = pendingStepUsage
@@ -721,7 +724,7 @@ internal class SubagentExecutor(
                     llmMs = totalLlmMs,
                 )
             } else null
-            val retainedSteps = steps.takeLast(MAX_STEPS)
+            val retainedSteps = steps.takeLast(LimitsRepository.limit(LimitCatalog.SUBAGENT_MAX_STEPS))
             SubagentActivitySnapshot(
                 subagentId = subagentId,
                 subagentType = subagentType,
@@ -763,10 +766,7 @@ internal class SubagentExecutor(
 
     companion object {
         private const val PROGRESS_THROTTLE_NANOS = 200_000_000L
-        private const val MAX_SNAPSHOT_PROMPT_CHARS = 4_000
         private const val MAX_STEP_DETAIL_CHARS = 2_000
-        private const val MAX_OUTPUT_CHARS = 12_000
-        private const val MAX_STEPS = 48
 
         /** 需要校验写入归属的文件工具。 */
         private val WRITE_TOOL_NAMES = setOf("write_file", "edit_file")

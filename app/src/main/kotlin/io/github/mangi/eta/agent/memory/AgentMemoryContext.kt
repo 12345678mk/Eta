@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.memory
 
 import io.github.mangi.eta.data.repository.AgentMemorySnapshot
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 
 internal data class AgentMemoryContext(
     val enabled: Boolean,
@@ -50,7 +52,7 @@ internal object AgentMemoryContextBuilder {
         val headings = snapshot.content.lineSequence()
             .filter { line -> HEADING.matches(line.trimEnd()) }
             .joinToString("\n")
-            .take(MAX_HEADING_INDEX_CHARS)
+            .take(LimitsRepository.limit(LimitCatalog.MEMORY_HEADING_INDEX_CHARS))
         val relevant = selectRelevant(snapshot.content, query, coreBudget / 2)
         return AgentMemoryContext(
             enabled = true,
@@ -68,7 +70,10 @@ internal object AgentMemoryContextBuilder {
     fun coreBudgetChars(contextWindow: Int?): Int {
         val resolvedWindow = contextWindow?.takeIf { it > 0 } ?: DEFAULT_CONTEXT_WINDOW
         return (resolvedWindow / CONTEXT_WINDOW_DIVISOR)
-            .coerceIn(MIN_CORE_CHARS, MAX_CORE_CHARS)
+            .coerceIn(
+                LimitsRepository.limit(LimitCatalog.MEMORY_CORE_MIN_CHARS),
+                LimitsRepository.limit(LimitCatalog.MEMORY_CORE_MAX_CHARS),
+            )
     }
 
     private fun extractCore(content: String): String {
@@ -156,9 +161,6 @@ internal object AgentMemoryContextBuilder {
     /** 窗口未知时用于按比例分配记忆、世界书等注入预算的保守基准，不参与压缩判定。 */
     const val DEFAULT_CONTEXT_WINDOW = 128_000
     private const val CONTEXT_WINDOW_DIVISOR = 16
-    private const val MIN_CORE_CHARS = 4_000
-    private const val MAX_CORE_CHARS = 32_000
-    private const val MAX_HEADING_INDEX_CHARS = 4_000
     private const val EMPTY_SHA256 =
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }

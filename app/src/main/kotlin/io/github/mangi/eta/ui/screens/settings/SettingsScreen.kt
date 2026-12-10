@@ -675,6 +675,12 @@ private fun SettingsPageContent(
                     onClick = { onNavigate(AppRoute.NetworkProxy) },
                 )
                 ArrowPreference(
+                    title = "限制",
+                    summary = "上下文、子代理、终端、搜索等所有上限都可自定义",
+                    startAction = { SettingsIcon(Icons.Rounded.Compress) },
+                    onClick = { onNavigate(AppRoute.Limits) },
+                )
+                ArrowPreference(
                     title = "任务面板",
                     summary = "实时步骤时间线、停滞提示、字号缩放",
                     startAction = { SettingsIcon(Icons.Rounded.Schedule) },

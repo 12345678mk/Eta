@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.model.provider
 
 import io.github.mangi.eta.agent.model.DynamicProxySelector
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -11,22 +13,29 @@ import java.util.concurrent.TimeUnit
  */
 internal object AgentHttpClient {
 
-    private const val CONNECT_TIMEOUT_MS = 15_000L
-    private const val READ_TIMEOUT_MS = 60_000L
     private const val WRITE_TIMEOUT_MS = 30_000L
 
     const val MODEL_READ_TIMEOUT_MS = 300_000L
 
+    private fun modelReadTimeoutMs(): Long =
+        LimitsRepository.limit(LimitCatalog.MODEL_READ_TIMEOUT_SEC) * 1_000L
+
+    private fun httpReadTimeoutMs(): Long =
+        LimitsRepository.limit(LimitCatalog.HTTP_READ_TIMEOUT_SEC) * 1_000L
+
+    private fun connectTimeoutMs(): Long =
+        LimitsRepository.limit(LimitCatalog.MODEL_CONNECT_TIMEOUT_SEC) * 1_000L
+
     val modelClient: OkHttpClient by lazy {
         client.newBuilder()
-            .readTimeout(MODEL_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(modelReadTimeoutMs(), TimeUnit.MILLISECONDS)
             .retryOnConnectionFailure(false)
             .build()
     }
 
     private val compactionClient: OkHttpClient by lazy {
         modelClient.newBuilder()
-            .callTimeout(MODEL_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .callTimeout(modelReadTimeoutMs(), TimeUnit.MILLISECONDS)
             .build()
     }
 
@@ -40,8 +49,8 @@ internal object AgentHttpClient {
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .proxySelector(DynamicProxySelector)
-            .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .connectTimeout(connectTimeoutMs(), TimeUnit.MILLISECONDS)
+            .readTimeout(httpReadTimeoutMs(), TimeUnit.MILLISECONDS)
             .writeTimeout(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             .build()
     }

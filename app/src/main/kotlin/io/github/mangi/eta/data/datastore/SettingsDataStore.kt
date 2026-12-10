@@ -41,6 +41,7 @@ internal object SettingsDataStore {
     private val ASSISTANT_OVERLAY_SETTINGS = stringPreferencesKey("assistant_overlay_settings_v1")
     private val OLD_OUTPUT_POLICY_SETTINGS = stringPreferencesKey("break_armor_settings_v1")
     private val NETWORK_PROXY_SETTINGS = stringPreferencesKey("network_proxy_settings_v1")
+    private val LIMITS = stringPreferencesKey("limits_v1")
     private val USER_CHOICE_SETTINGS = stringPreferencesKey("user_choice_settings_v1")
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
@@ -209,6 +210,10 @@ internal object SettingsDataStore {
     /** 选项交互设置的内存镜像，供工具同步读取。 */
     @Volatile
     private var cachedUserChoice: UserChoiceSettings? = null
+
+    /** 可配置上限的内存镜像，供非 Compose 代码同步读取。 */
+    @Volatile
+    private var cachedLimitsJson: String? = null
 
     fun init(context: Context) {
         if (!::dataStore.isInitialized) {
@@ -448,6 +453,24 @@ internal object SettingsDataStore {
         dataStore.edit { it[NETWORK_PROXY_SETTINGS] = speechJson.encodeToString(settings) }
         cachedProxy = settings
     }
+
+    /** 可配置上限：原始 JSON（键 → 值），空串表示未改过任何项。 */
+    fun limitsJsonFlow(): Flow<String> {
+        ensureInitialized()
+        return dataStore.data
+            .catch { cause ->
+                if (cause is IOException) emit(emptyPreferences()) else throw cause
+            }
+            .map { prefs -> (prefs[LIMITS] ?: "").also { cachedLimitsJson = it } }
+    }
+
+    suspend fun setLimitsJson(json: String) {
+        ensureInitialized()
+        dataStore.edit { it[LIMITS] = json }
+        cachedLimitsJson = json
+    }
+
+    fun cachedLimitsJsonOrNull(): String? = cachedLimitsJson
 
     fun settingsFlow(): Flow<Settings> {
         ensureInitialized()

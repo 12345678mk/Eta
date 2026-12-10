@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.terminal
 
 import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.data.model.LimitCatalog
+import io.github.mangi.eta.data.repository.LimitsRepository
 import io.github.mangi.eta.agent.tool.requiredText
 import java.io.File
 import java.util.UUID
@@ -33,7 +35,6 @@ internal class RootShellTerminalController(
     private companion object {
         const val USER_STORAGE = "/storage/emulated/0"
         const val MAX_TIMEOUT_SECONDS = 180
-        const val MAX_OUTPUT_CHARS = 16_000
         const val MAX_COMMAND_OUTPUT_BYTES = 256 * 1024
     }
 
@@ -287,7 +288,7 @@ internal class RootShellTerminalController(
             .put("action", "logs")
             .put("task_id", taskId)
             .put("log", result.text.truncateForJson())
-            .put("log_truncated", result.truncated || result.text.length > MAX_OUTPUT_CHARS)
+            .put("log_truncated", result.truncated || result.text.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS))
             .toString()
     }
 
@@ -420,9 +421,9 @@ internal class RootShellTerminalController(
             .put("timed_out", result.timedOut)
             .put("stdout", stdout)
             .put("stderr", stderr)
-            .put("stdout_truncated", rawStdout.length > MAX_OUTPUT_CHARS)
-            .put("stderr_truncated", !mergeStderr && result.stderr.length > MAX_OUTPUT_CHARS)
-            .put("output_truncated", rawStdout.length > MAX_OUTPUT_CHARS || (!mergeStderr && result.stderr.length > MAX_OUTPUT_CHARS))
+            .put("stdout_truncated", rawStdout.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS))
+            .put("stderr_truncated", !mergeStderr && result.stderr.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS))
+            .put("output_truncated", rawStdout.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS) || (!mergeStderr && result.stderr.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS)))
             .put("session_closed", result.timedOut || session.closed)
             .toString()
     }
@@ -572,9 +573,9 @@ internal class RootShellTerminalController(
             .put("timed_out", result.exitCode == -2)
             .put("stdout", stdout)
             .put("stderr", stderr)
-            .put("stdout_truncated", result.outputTruncated || rawStdout.length > MAX_OUTPUT_CHARS || (mergeStderr && result.stderrTruncated))
-            .put("stderr_truncated", !mergeStderr && (result.stderrTruncated || result.stderr.length > MAX_OUTPUT_CHARS))
-            .put("output_truncated", result.outputTruncated || result.stderrTruncated || rawStdout.length > MAX_OUTPUT_CHARS || result.stderr.length > MAX_OUTPUT_CHARS)
+            .put("stdout_truncated", result.outputTruncated || rawStdout.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS) || (mergeStderr && result.stderrTruncated))
+            .put("stderr_truncated", !mergeStderr && (result.stderrTruncated || result.stderr.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS)))
+            .put("output_truncated", result.outputTruncated || result.stderrTruncated || rawStdout.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS) || result.stderr.length > LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS))
             .toString()
     }
 
@@ -771,7 +772,7 @@ internal class RootShellTerminalController(
         )
 
     private fun String.truncateForJson(): String =
-        if (length <= MAX_OUTPUT_CHARS) this else take(MAX_OUTPUT_CHARS) + "\n...[truncated]"
+        if (length <= LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS)) this else take(LimitsRepository.limit(LimitCatalog.TERMINAL_OUTPUT_CHARS)) + "\n...[truncated]"
 
     private fun errorJson(code: String, message: String): String =
         JSONObject()

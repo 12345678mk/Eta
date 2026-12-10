@@ -14,6 +14,7 @@ import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
+import io.github.mangi.eta.data.repository.LimitsRepository
 import io.github.mangi.eta.data.repository.McpServerRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
@@ -51,6 +52,7 @@ internal class AppContainer(
         TerminalRuntime.initialize(appContext)
         RootAccess.initialize(appContext)
         SettingsDataStore.init(appContext)
+        LimitsRepository.init(appContext)
         PromptOverrides.init(appContext)
         ExpertCatalog.init(appContext, java.io.File(TerminalRuntime.userWorkspacePath))
         SkillAuditLog.init(appContext)

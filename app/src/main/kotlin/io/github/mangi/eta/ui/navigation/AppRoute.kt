@@ -61,6 +61,9 @@ sealed interface AppRoute : NavKey {
     data object NetworkProxy : AppRoute
 
     @Serializable
+    data object Limits : AppRoute
+
+    @Serializable
     data object TaskTimeline : AppRoute
 
     @Serializable
