@@ -110,6 +110,7 @@ internal fun AgentAppShell(
     onOpenTools: () -> Unit,
     onOpenSkills: () -> Unit,
     onOpenScheduledTasks: () -> Unit = {},
+    onOpenMeetingRooms: () -> Unit = {},
     onOpenCharacters: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -145,6 +146,7 @@ internal fun AgentAppShell(
                         onNewConversation = onNewConversation,
                         onOpenTerminal = onOpenTerminal,
                         onOpenBrowser = onOpenBrowser,
+                        onOpenMeetingRooms = onOpenMeetingRooms,
                         homeTitle = homeTitle,
                         homeCharacter = homeCharacter,
                         homeModelPickerState = homeModelPickerState,
@@ -228,6 +230,7 @@ private fun AgentTopBar(
     onNewConversation: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenMeetingRooms: () -> Unit,
     homeTitle: String?,
     homeCharacter: RoleplayChatUi?,
     homeModelPickerState: AgentModelPickerUiState?,
@@ -244,6 +247,7 @@ private fun AgentTopBar(
             onNewConversation = onNewConversation,
             onOpenTerminal = onOpenTerminal,
             onOpenBrowser = onOpenBrowser,
+            onOpenMeetingRooms = onOpenMeetingRooms,
         ) {
             AgentTopBarChatHeader(
                 conversationTitle = homeTitle,
@@ -275,6 +279,7 @@ private fun HomeTopBar(
     onNewConversation: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenMeetingRooms: () -> Unit,
     centerContent: @Composable () -> Unit,
 ) {
     val surfaceColor = MiuixTheme.colorScheme.surface
@@ -343,6 +348,7 @@ private fun HomeTopBar(
                 onNewConversation = onNewConversation,
                 onOpenTerminal = onOpenTerminal,
                 onOpenBrowser = onOpenBrowser,
+                onOpenMeetingRooms = onOpenMeetingRooms,
             )
         }
     }
@@ -355,6 +361,7 @@ private fun TopBarOverflowMenu(
     onNewConversation: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenMeetingRooms: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     LaunchedEffect(isCurrentRoute) {
@@ -414,6 +421,14 @@ private fun TopBarOverflowMenu(
                     onClick = {
                         showMenu = false
                         onNewConversation()
+                    },
+                )
+                GlassPopupItem(
+                    text = "会议室",
+                    icon = MiuixIcons.Glass.Contacts,
+                    onClick = {
+                        showMenu = false
+                        onOpenMeetingRooms()
                     },
                 )
                 GlassPopupItem(
