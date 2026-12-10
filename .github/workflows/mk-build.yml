@@ -1,12 +1,13 @@
 name: mk-build
-# Eta 改版门禁构建：上游 tag 合入 → 可选功能组排除 → 版本号自动递增 → 签名构建 → 发布 → Server酱。
-# 触发：upstream-gate 自动 dispatch / 裁决 issue 的 /approve / 手动 workflow_dispatch。
+# Eta 改版门禁构建：可选合入上游 tag → 可选功能组排除 → 版本号自动递增 → 签名构建 → 发布 → Server酱。
+# 触发：手动 workflow_dispatch（默认只按本仓库 main 构建）/ issue 评论 /approve / /skip。
+# 日常出包不碰上游；只有显式指定 upstream_ref=上游tag 时才合入上游。上游新版本由 upstream-notify 每日通报。
 
 on:
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: "上游 tag（如 v4.0.0）或 main"
+        description: "留空或填 main = 只按本仓库 main 构建；填上游 tag（如 v4.0.0）= 先合入该 tag 再构建"
         required: false
         default: "main"
       exclude_groups:
@@ -106,19 +107,22 @@ jobs:
           TARGET="${{ inputs.upstream_ref }}"
           [ -n "$TARGET" ] || TARGET="main"
           EXCL="${{ inputs.exclude_groups }}"
-          LAST=$(cat last_built_release.txt 2>/dev/null || echo none)
+          BASELINE=$(cat last_built_release.txt 2>/dev/null || echo none)
           SKIPPED=$(tr '\n' ' ' < skipped_releases.txt 2>/dev/null || true)
-          if [ "$TARGET" != "main" ] && [ "$TARGET" = "$LAST" ] && [ -z "$EXCL" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          elif printf '%s' "$SKIPPED" | grep -qw "$TARGET"; then
+          # 只在明确指定上游 tag 时才可能重复构建；默认 main 永远按本仓库 main 出包。
+          if [ "$TARGET" != "main" ] && printf '%s\n' "$SKIPPED" | tr ' ' '\n' | grep -qxF "$TARGET"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           echo "exclude=$EXCL" >> "$GITHUB_OUTPUT"
-          echo "last=$LAST" >> "$GITHUB_OUTPUT"
-          echo "目标: $TARGET  排除组: ${EXCL:-无}  上次构建: $LAST"
+          echo "baseline=$BASELINE" >> "$GITHUB_OUTPUT"
+          if [ "$TARGET" = "main" ]; then
+            echo "目标: 仅本仓库 main（不合上游）  排除组: ${EXCL:-无}  上次构建基线: $BASELINE"
+          else
+            echo "目标: 合入上游 $TARGET 后构建  排除组: ${EXCL:-无}  上次构建基线: $BASELINE"
+          fi
 
       - name: 合入上游 tag
         id: merge
@@ -126,15 +130,16 @@ jobs:
         run: |
           TARGET="${{ steps.check.outputs.target }}"
           git config user.name "mk-build"; git config user.email "actions@localhost"
-          git remote add upstream "https://github.com/$UPSTREAM.git"
           if [ "$TARGET" = "main" ]; then
-            git fetch -q upstream main
-            MERGE_TARGET="upstream/main"
-          else
-            git fetch -q upstream "refs/tags/$TARGET:refs/tags/upstream-$TARGET" \
-              || { echo "::error::上游 tag 不存在: $TARGET"; exit 1; }
-            MERGE_TARGET="refs/tags/upstream-$TARGET"
+            # 默认不碰上游：只基于本仓库 main 构建。需要合上游时手动指定 upstream_ref=上游tag。
+            echo "按本仓库 main 构建，不自动合上游（需要合上游请手动指定 upstream_ref）"
+            echo "merged=0" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch -q upstream "refs/tags/$TARGET:refs/tags/upstream-$TARGET" \
+            || { echo "::error::上游 tag 不存在: $TARGET"; exit 1; }
+          MERGE_TARGET="refs/tags/upstream-$TARGET"
           if ! git merge --no-ff -m "sync upstream $TARGET" "$MERGE_TARGET" 2>&1 | tee merge.log; then
             echo "::error::与上游 $TARGET 合并冲突，需人工或智能体分析"
             exit 1
@@ -169,11 +174,11 @@ jobs:
         run: |
           TARGET="${{ steps.check.outputs.target }}"
           if [ "$TARGET" = "main" ]; then
-            SRC="upstream/main"
+            SRC="HEAD"
           else
             SRC="refs/tags/upstream-$TARGET"
           fi
-          # 从上游基线读取版本，不受上一次构建回写影响
+          # 从构建基线读取版本，不受上一次构建回写影响
           UP_VN=$(git show "$SRC:app/build.gradle.kts" | sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' | head -1)
           UP_VC=$(git show "$SRC:app/build.gradle.kts" | sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' | head -1)
           LASTVC=$(cat last_built_version_code.txt 2>/dev/null || echo 0)
@@ -329,7 +334,11 @@ jobs:
           VN="${{ steps.meta.outputs.version_name }}"
           PREV=$(git describe --tags --abbrev=0 --exclude="v$VN" HEAD 2>/dev/null || true)
           {
-            echo "基于上游 ${{ steps.meta.outputs.upstream }} 构建，版本 $VN。"
+            if [ "${{ steps.meta.outputs.upstream }}" = "main" ]; then
+              echo "基于本仓库 main 构建（未合上游），版本 $VN。"
+            else
+              echo "基于上游 ${{ steps.meta.outputs.upstream }} 构建，版本 $VN。"
+            fi
             echo
             if [ -n "$PREV" ]; then
               echo "### 本版变更（$PREV..HEAD）"
@@ -367,13 +376,20 @@ jobs:
 
       - name: 回写状态
         if: success()
+        env:
+          TAG: "v${{ steps.meta.outputs.version_name }}"
+          BASE_SHA: ${{ github.sha }}
         run: |
-          echo "${{ steps.meta.outputs.upstream }}" > last_built_release.txt
+          # last_built_release.txt 记的是本次构建的基线 commit，供排除功能组做差异对比。
+          echo "$BASE_SHA" > last_built_release.txt
           echo "${{ steps.meta.outputs.version_name }}" > last_built_version.txt
           echo "${{ steps.meta.outputs.version_code }}" > last_built_version_code.txt
           echo "${{ steps.meta.outputs.version_name }}" | sed 's/.*-mk//' > mk_build_seq.txt
+          if [ "${{ steps.meta.outputs.upstream }}" != "main" ]; then
+            printf '%s\n' "$TAG" >> skipped_releases.txt
+          fi
           git config user.name "mk-pipeline"; git config user.email "actions@localhost"
-          git add last_built_release.txt last_built_version.txt last_built_version_code.txt mk_build_seq.txt
+          git add last_built_release.txt last_built_version.txt last_built_version_code.txt mk_build_seq.txt skipped_releases.txt
           git commit -qm "build: mk ${{ steps.meta.outputs.version_name }} from ${{ steps.meta.outputs.upstream }}" || true
           git push -q origin HEAD:main || { sleep 10; git push -q origin HEAD:main || echo "::warning::状态回写失败（发布已完成）"; }
 

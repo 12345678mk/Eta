@@ -1,7 +1,7 @@
-name: upstream-gate
-# 上游巡逻门禁：只盯 release tag，不盯 commit。
-# 纯修复版 → 自动触发 mk-build；含功能 → 开裁决 issue + Server酱，等你在 issue 里敲命令。
-# 自有构建逻辑全部在 mk-build.yml，本文件不改动上游任何东西。
+name: upstream-notify
+# 上游通报：只报警，不动手。
+# 每日看一眼上游 Mangi-11/Eta 有没有新 release；有就开一个 issue 说明差异，绝不自动合并、
+# 绝不自动触发构建、绝不写这个仓库的任何文件。要合上游时，你手动派 mk-build 并指定 upstream_ref。
 
 on:
   schedule:
@@ -9,12 +9,11 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
   issues: write
-  actions: write
 
 concurrency:
-  group: upstream-gate
+  group: upstream-notify
   cancel-in-progress: false
 
 env:
@@ -23,81 +22,106 @@ env:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: 拉取上游最新 release 并分类
-        id: cls
+      - name: 查上游最新 release
+        id: probe
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$UPSTREAM/releases?per_page=30" > /tmp/rels.json
-          TAG=$(python3 -c "import json;d=json.load(open('/tmp/rels.json'));r=[x for x in d if not x.get('draft')];print(r[0]['tag_name'] if r else '')")
-          [ -n "$TAG" ] || { echo "::error::上游无可用 release"; exit 0; }
-          LAST=$(cat last_seen_release.txt 2>/dev/null || echo none)
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if [ "$TAG" = "$LAST" ]; then
-            echo "verdict=none" >> "$GITHUB_OUTPUT"
+          gh api "repos/$UPSTREAM/releases?per_page=10" \
+            --jq '[.[] | select(.draft == false) | .tag_name] | .[0], (.[1] // "")' > /tmp/tags.txt
+          NEW=$(sed -n '1p' /tmp/tags.txt)
+          OLD=$(sed -n '2p' /tmp/tags.txt)
+          if [ -z "$NEW" ]; then
+            echo "::notice::上游没有可用 release"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "prev=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python3 -c 'import json,sys;d=json.load(open("/tmp/rels.json"));rel=[x for x in d if x["tag_name"]==sys.argv[1]][0];print(rel.get("body") or "")' "$TAG" > /tmp/body.md
-          python3 scripts/classify_upstream.py notes /tmp/body.md \
-            --json /tmp/verdict.json --bug-md /tmp/bugs.md --feat-md /tmp/feats.md
-          VERDICT=$(python3 -c "import json;print(json.load(open('/tmp/verdict.json'))['verdict'])")
-          echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+          echo "tag=$NEW" >> "$GITHUB_OUTPUT"
+          echo "prev=$OLD" >> "$GITHUB_OUTPUT"
+          echo "上游最新: $NEW（上一个: ${OLD:-无}）"
 
-          git config user.name "upstream-gate"
-          git config user.email "actions@localhost"
-          echo "$TAG" > last_seen_release.txt
-          git add last_seen_release.txt
-          git commit -qm "watch: seen upstream $TAG" && git push -q origin HEAD:main || true
-
-          if [ "$VERDICT" = "all_bug" ]; then
-            printf '{"ref":"main","inputs":{"upstream_ref":"%s","exclude_groups":"","issue_number":""}}' "$TAG" > /tmp/dispatch.json
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/mk-build.yml/dispatches" \
-              --input /tmp/dispatch.json
+      - name: 是否已通报过
+        id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.probe.outputs.tag }}
+        run: |
+          TAG="$TAG"
+          if [ -z "$TAG" ]; then
+            echo "seen=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          NUM=$(gh issue list --state all --limit 50 --json title,number \
+            --jq ".[] | select(.title | contains(\"$TAG\")) | .number" 2>/dev/null | head -1 || true)
+          if [ -n "$NUM" ]; then
+            echo "seen=1" >> "$GITHUB_OUTPUT"
+            echo "已通报过 $TAG（issue #$NUM），跳过。"
           else
-            {
-              echo "上游 release \`$TAG\` 含功能变更，等待裁决。"
-              echo
-              echo "TAG: $TAG"
-              echo
-              echo "## 🐛 Bug 修复（approve 后自动包含）"
-              cat /tmp/bugs.md
-              echo
-              echo "## ✨ 功能变更（默认包含，可按组排除）"
-              cat /tmp/feats.md
-              echo
-              echo "## 裁决（在本 issue 下评论，仅仓库所有者生效）"
-              echo "- \`/approve\` —— 全量合入并构建发布"
-              echo "- \`/approve exclude=skill-engine,ui-settings\` —— 合入但排除指定功能组（组名见 ✨ 行首 \`[组名]\`）"
-              echo "- \`/skip\` —— 跳过这个版本"
-              echo
-              echo "> 排除组会把对应文件回滚到上个已构建版本，构建失败则放弃发布并通知，不会自动发布坏包。"
-            } > /tmp/issue_body.md
-            NUM=$(gh issue list --state open --label upstream-pending --json number -q '.[0].number' || true)
-            if [ -n "$NUM" ]; then
-              gh issue edit "$NUM" --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md
-            else
-              gh issue create --label upstream-pending \
-                --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md \
-                || gh issue create --title "上游 $TAG 含功能，待裁决" --body-file /tmp/issue_body.md
-            fi
+            echo "seen=0" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: 汇总差异
+        if: steps.seen.outputs.seen == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.probe.outputs.tag }}
+          PREV: ${{ steps.probe.outputs.prev }}
+        run: |
+          TAG="$TAG"; PREV="$PREV"
+          {
+            echo "上游 \`$TAG\` 已发布。**本仓库没有自动合并、没有自动构建**，需要时由你手动决定。"
+            echo
+            echo "## 差异摘要"
+            echo
+            if [ -n "$PREV" ]; then
+              gh api "repos/$UPSTREAM/compare/$PREV...$TAG" \
+                --jq '"对比 \(.status)，提交 \(.total_commits) 个，涉及文件 \(.files | length) 个。"' \
+                2>/dev/null || echo "（拿不到对比数据，请直接看上游 release 页）"
+              echo
+              echo "| 文件 | 增 | 删 |"
+              echo "| --- | ---: | ---: |"
+              gh api "repos/$UPSTREAM/compare/$PREV...$TAG" \
+                --jq '.files[]? | "| `\(.filename)` | \(.additions) | \(.deletions) |"' \
+                2>/dev/null | head -40 || true
+            else
+              echo "（这是上游第一个可见 release，没有对比基线）"
+            fi
+            echo
+            echo "## 你可以怎么做"
+            echo
+            echo "1. **只看不动**：什么都不做，本仓库继续按自己的节奏出包。"
+            echo "2. **合入上游再出包**：手动派发门禁构建并指定上游 tag："
+            echo
+            echo '   ```bash'
+            echo "   gh workflow run mk-build.yml -f upstream_ref=$TAG"
+            echo '   ```'
+            echo
+            echo "   合入会在本仓库 main 上产生一次 merge；若冲突，构建会停下来等人工处理，不会发坏包。"
+            echo "3. **只发包不合上游**：手动派发门禁构建，不填 upstream_ref（默认基于本仓库 main）。"
+          } > /tmp/issue_body.md
+          cat /tmp/issue_body.md
+
+      - name: 开 issue 通报
+        if: steps.seen.outputs.seen == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.probe.outputs.tag }}
+        run: |
+          gh issue create --label upstream-notify \
+            --title "上游发布新版本 $TAG（未自动合入）" --body-file /tmp/issue_body.md \
+            || gh issue create --title "上游发布新版本 $TAG（未自动合入）" --body-file /tmp/issue_body.md
+
       - name: 通知 Server酱
-        if: always()
+        if: always() && steps.seen.outputs.seen == '0'
         env:
           SERVERCHAN: ${{ secrets.SERVERCHAN }}
-          VERDICT: ${{ steps.cls.outputs.verdict }}
-          TAG: ${{ steps.cls.outputs.tag }}
+          TAG: ${{ steps.probe.outputs.tag }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "$VERDICT" in
-            none) TITLE="✅ Eta 上游巡逻：无新版本"; DESP="上游 release 无更新，未构建。";;
-            all_bug) TITLE="🐛 上游 $TAG 纯修复版，已触发自动构建"; DESP="release notes 全部为修复类，已自动进入门禁构建。[运行详情](${RUN_URL})";;
-            has_feature) TITLE="⏸ 上游 $TAG 含新功能，待你裁决"; DESP="已开 issue 列出功能组。评论 /approve、/approve exclude=组、/skip 决定。[去裁决](https://github.com/${{ github.repository }}/issues)";;
-            *) TITLE="❌ Eta 上游巡逻失败"; DESP="upstream-gate 执行出错。[查看日志](${RUN_URL})";;
-          esac
+          TITLE="ℹ️ 上游 $TAG 已发布，未自动合入"
+          DESP="已开 issue 列出差异。合上游：gh workflow run mk-build.yml -f upstream_ref=$TAG 。[运行详情](${RUN_URL})"
           curl -s -X POST "https://sctapi.ftqq.com/${SERVERCHAN}.send" \
             --data-urlencode "title=$TITLE" --data-urlencode "desp=$DESP" -o /dev/null
