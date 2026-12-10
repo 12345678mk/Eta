@@ -425,7 +425,7 @@ private fun TopBarOverflowMenu(
                 )
                 GlassPopupItem(
                     text = "会议室",
-                    icon = MiuixIcons.Glass.Contacts,
+                    icon = MiuixIcons.Glass.NewMessage,
                     onClick = {
                         showMenu = false
                         onOpenMeetingRooms()

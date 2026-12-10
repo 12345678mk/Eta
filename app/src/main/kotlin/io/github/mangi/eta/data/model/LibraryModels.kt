@@ -54,5 +54,6 @@ internal data class LibraryIndex(
             .sortedWith(compareByDescending<Pair<LibraryEntry, Int>> { it.second }.thenBy { it.first.title })
             .take(limit.coerceIn(1, 50))
             .map { it.first }
+            .toList()
     }
 }

@@ -59,7 +59,7 @@ internal class AgentLoop(
      * 模型准备出最终答复前的钩子：返回 true 表示已向对话注入内容，需要再走一轮。
      * 用于收尾清理提醒（把本次产生的文件清单交给模型自己判断）。
      */
-    beforeFinalAnswer: ((JSONArray) -> Boolean)? = null,
+    private val beforeFinalAnswer: ((JSONArray) -> Boolean)? = null,
 ) {
     data class Result(
         val content: String,
