@@ -158,7 +158,8 @@ internal class AgentWebTools(
                 return page
             }
         }
-        throw (lastFailure as? RuntimeException)
+        // 保留最后一个后端的原始错误码（例如 WEB_HTTP_ERROR），不要一律吞成 SEARCH_FAILED。
+        throw lastFailure
             ?: WebSearchException("SEARCH_FAILED", "所有搜索后端均不可用，请检查网络或后端配置")
     }
 

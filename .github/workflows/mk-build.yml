@@ -140,6 +140,7 @@ jobs:
           git fetch -q upstream "refs/tags/$TARGET:refs/tags/upstream-$TARGET" \
             || { echo "::error::上游 tag 不存在: $TARGET"; exit 1; }
           MERGE_TARGET="refs/tags/upstream-$TARGET"
+          set -o pipefail
           if ! git merge --no-ff -m "sync upstream $TARGET" "$MERGE_TARGET" 2>&1 | tee merge.log; then
             echo "::error::与上游 $TARGET 合并冲突，需人工或智能体分析"
             exit 1
@@ -231,6 +232,7 @@ jobs:
         id: unit-test
         if: steps.check.outputs.skip != 'true'
         run: |
+          set -o pipefail
           ./gradlew --no-daemon --no-configuration-cache --build-cache --parallel :app:testDebugUnitTest 2>&1 | tee unit-test.log
           echo "✅ 单元测试通过"
 
@@ -243,6 +245,7 @@ jobs:
           ETA_RELEASE_KEY_ALIAS: ${{ secrets.ETA_RELEASE_KEY_ALIAS }}
           ETA_RELEASE_KEY_PASSWORD: ${{ secrets.ETA_RELEASE_KEY_PASSWORD }}
         run: |
+          set -o pipefail
           ./gradlew --no-daemon --no-configuration-cache --build-cache --parallel :app:assembleRelease 2>&1 | tee build.log
           shopt -s nullglob
           apks=(app/build/outputs/apk/release/Eta-v*.apk)
