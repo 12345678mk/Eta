@@ -123,6 +123,8 @@ internal class AgentLocalTools(
         foregroundAction = ::executeForegroundIntent,
     )
     private val imageTools = AgentImageTools(context, rootCommandExecutor, rootAvailable, imageBudgetProvider)
+    private val downloadExecutor = DownloadExecutor(context)
+
     private val webTools = AgentWebTools(
         transport = WebHttpTransport(AgentHttpClient.client),
         localNetworkAccess = { LocalNetworkPermission.accessState(context).name.lowercase(Locale.ROOT) },
@@ -270,6 +272,7 @@ internal class AgentLocalTools(
                     textResult(appLaunchTools.openUri(args))
                 }
                 "browser_use" -> browserUse(args, toolCall.id)
+                "download" -> textResult(downloadExecutor.execute(args))
                 "web_search", "fetch_url" -> {
                     if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
                     else textResult(webTools.execute(toolCall.name, args))

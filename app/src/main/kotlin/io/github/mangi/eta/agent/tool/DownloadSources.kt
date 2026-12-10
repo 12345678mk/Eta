@@ -1,0 +1,131 @@
+package io.github.mangi.eta.agent.tool
+
+import android.content.Context
+import io.github.mangi.eta.agent.terminal.TerminalPrivateStorage
+import io.github.mangi.eta.data.model.DownloadMirror
+import io.github.mangi.eta.data.model.DownloadSourceCatalog
+import io.github.mangi.eta.data.model.DownloadSourceEntry
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * 下载源加载器。
+ *
+ * - 内置清单：`assets/download_sources.json`（脚本生成，含镜像、通用源与常用工具直链）
+ * - 用户自定义：`workspace/downloads/sources.json`（可在设置页添加）
+ *
+ * 下载只允许落在白名单域名上，防止 AI 被诱导去下载任意地址的文件。
+ */
+internal object DownloadSources {
+    private const val ASSET_FILE = "download_sources.json"
+    private const val CUSTOM_DIR = "downloads"
+    private const val CUSTOM_FILE = "sources.json"
+
+    @Volatile
+    private var cached: DownloadSourceCatalog? = null
+
+    @Volatile
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    fun catalog(context: Context): DownloadSourceCatalog {
+        cached?.let { return it }
+        return load(context).also { cached = it }
+    }
+
+    fun refresh(context: Context): DownloadSourceCatalog = load(context).also { cached = it }
+
+    /** 自定义源文件路径（设置页写入用）。 */
+    fun customSourcesFile(context: Context): File {
+        val root = TerminalPrivateStorage.workspace(context.filesDir)
+        val dir = File(root, CUSTOM_DIR)
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, CUSTOM_FILE)
+    }
+
+    /** 下载落点目录。 */
+    fun downloadsDir(context: Context): File {
+        val root = TerminalPrivateStorage.workspace(context.filesDir)
+        val dir = File(root, CUSTOM_DIR)
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun load(context: Context): DownloadSourceCatalog {
+        val builtin = readAsset(context)
+        val custom = readCustom(context)
+        return DownloadSourceCatalog(
+            version = builtin.version,
+            mirrors = builtin.mirrors,
+            sources = builtin.sources,
+            direct = builtin.direct,
+            custom = custom,
+        )
+    }
+
+    private fun readAsset(context: Context): DownloadSourceCatalog {
+        val text = runCatching {
+            context.applicationContext.assets.open(ASSET_FILE).bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return DownloadSourceCatalog()
+        return runCatching {
+            val root = JSONObject(text)
+            DownloadSourceCatalog(
+                version = root.optInt("version", 1),
+                mirrors = parseMirrors(root.optJSONArray("mirrors")),
+                sources = parseEntries(root.optJSONArray("sources"), custom = false),
+                direct = parseEntries(root.optJSONArray("direct"), custom = false),
+            )
+        }.getOrDefault(DownloadSourceCatalog())
+    }
+
+    private fun readCustom(context: Context): List<DownloadSourceEntry> {
+        val file = runCatching { customSourcesFile(context) }.getOrNull() ?: return emptyList()
+        if (!file.isFile) return emptyList()
+        val text = runCatching { file.readText() }.getOrNull() ?: return emptyList()
+        return runCatching {
+            val root = JSONObject(text)
+            val array = root.optJSONArray("sources") ?: JSONArray()
+            parseEntries(array, custom = true)
+        }.getOrDefault(emptyList())
+    }
+
+    private fun parseMirrors(array: JSONArray?): List<DownloadMirror> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val name = item.optString("name").trim()
+            val prefix = item.optString("prefix").trim()
+            if (name.isEmpty() || prefix.isEmpty()) null else DownloadMirror(name, prefix)
+        }
+    }
+
+    private fun parseEntries(array: JSONArray?, custom: Boolean): List<DownloadSourceEntry> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("id").trim()
+            if (id.isEmpty()) return@mapNotNull null
+            val urls = item.optJSONArray("urls")?.let { list ->
+                (0 until list.length()).mapNotNull { list.optString(it)?.trim()?.takeIf(String::isNotEmpty) }
+            }.orEmpty()
+            if (urls.isEmpty()) return@mapNotNull null
+            val tags = item.optJSONArray("tags")?.let { list ->
+                (0 until list.length()).mapNotNull { list.optString(it)?.trim()?.takeIf(String::isNotEmpty) }
+            }.orEmpty()
+            DownloadSourceEntry(
+                id = id,
+                name = item.optString("name").trim().ifEmpty { id },
+                kind = item.optString("kind").trim().ifEmpty { "generic" },
+                tags = tags,
+                urls = urls,
+                raw = item.optString("raw").trim().takeIf { it.isNotEmpty() },
+                priority = item.optInt("priority", if (custom) 15 else 20),
+                custom = custom,
+            )
+        }
+    }
+}

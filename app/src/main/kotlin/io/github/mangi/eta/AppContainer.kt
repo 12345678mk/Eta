@@ -5,6 +5,7 @@ import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.expert.ExpertCatalog
 import io.github.mangi.eta.agent.model.PromptOverrides
 import io.github.mangi.eta.agent.skill.SkillAuditLog
+import io.github.mangi.eta.agent.tool.DownloadSources
 import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.agent.terminal.TerminalRuntime
 import io.github.mangi.eta.agent.voice.asr.SpeechOssUpload
@@ -54,6 +55,7 @@ internal class AppContainer(
         RootAccess.initialize(appContext)
         SettingsDataStore.init(appContext)
         LimitsRepository.init(appContext)
+        DownloadSources.init(appContext)
         PromptOverrides.init(appContext)
         ExpertCatalog.init(appContext, java.io.File(TerminalRuntime.userWorkspacePath))
         SkillAuditLog.init(appContext)

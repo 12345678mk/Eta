@@ -1,0 +1,1860 @@
+{
+ "version": 1,
+ "updatedAt": "2026-12-10",
+ "mirrors": [
+  {
+   "name": "ghproxy.net",
+   "prefix": "https://ghproxy.net/{raw}"
+  },
+  {
+   "name": "gh-proxy.com",
+   "prefix": "https://gh-proxy.com/{raw}"
+  },
+  {
+   "name": "ghfast.top",
+   "prefix": "https://ghfast.top/{raw}"
+  },
+  {
+   "name": "ghproxy.cc",
+   "prefix": "https://ghproxy.cc/{raw}"
+  },
+  {
+   "name": "ghproxy.cn",
+   "prefix": "https://ghproxy.cn/{raw}"
+  },
+  {
+   "name": "gh.llkk.cc",
+   "prefix": "https://gh.llkk.cc/{raw}"
+  },
+  {
+   "name": "ghproxy.home",
+   "prefix": "https://ghproxy.home/{raw}"
+  },
+  {
+   "name": "gh.ddlc.top",
+   "prefix": "https://gh.ddlc.top/{raw}"
+  },
+  {
+   "name": "gitproxy.click",
+   "prefix": "https://gitproxy.click/{raw}"
+  },
+  {
+   "name": "hub.gitmirror.com",
+   "prefix": "https://hub.gitmirror.com/{raw}"
+  },
+  {
+   "name": "github.moeyy.xyz",
+   "prefix": "https://github.moeyy.xyz/{raw}"
+  },
+  {
+   "name": "ghproxy.imciel.com",
+   "prefix": "https://ghproxy.imciel.com/{raw}"
+  },
+  {
+   "name": "wproxy.org",
+   "prefix": "https://wproxy.org/{raw}"
+  },
+  {
+   "name": "ghproxy.19940731.xyz",
+   "prefix": "https://ghproxy.19940731.xyz/{raw}"
+  },
+  {
+   "name": "ghp.ci",
+   "prefix": "https://ghp.ci/{raw}"
+  },
+  {
+   "name": "github.tbedu.top",
+   "prefix": "https://github.tbedu.top/{raw}"
+  },
+  {
+   "name": "gh.api.99988866.xyz",
+   "prefix": "https://gh.api.99988866.xyz/{raw}"
+  },
+  {
+   "name": "ghproxy.home.local",
+   "prefix": "https://ghproxy.home/{raw}"
+  },
+  {
+   "name": "github.site",
+   "prefix": "https://github.site/{raw}"
+  },
+  {
+   "name": "ghproxy.link",
+   "prefix": "https://ghproxy.link/{raw}"
+  },
+  {
+   "name": "gh-proxy.ygxz.in",
+   "prefix": "https://gh-proxy.ygxz.in/{raw}"
+  },
+  {
+   "name": "ghproxy.cfd",
+   "prefix": "https://ghproxy.cfd/{raw}"
+  },
+  {
+   "name": "ghproxy.zenopin.top",
+   "prefix": "https://ghproxy.zenopin.top/{raw}"
+  },
+  {
+   "name": "ghproxy.cyl0828.top",
+   "prefix": "https://ghproxy.cyl0828.top/{raw}"
+  },
+  {
+   "name": "gh-proxy.luckly.workers.dev",
+   "prefix": "https://gh-proxy.luckly.workers.dev/{raw}"
+  },
+  {
+   "name": "ghproxy.abskoop.workers.dev",
+   "prefix": "https://ghproxy.abskoop.workers.dev/{raw}"
+  },
+  {
+   "name": "ghfast.link",
+   "prefix": "https://ghfast.link/{raw}"
+  },
+  {
+   "name": "gh-proxy.cn",
+   "prefix": "https://gh-proxy.cn/{raw}"
+  },
+  {
+   "name": "ghproxy.top",
+   "prefix": "https://ghproxy.top/{raw}"
+  }
+ ],
+ "sources": [
+  {
+   "id": "github-release",
+   "name": "GitHub Releases",
+   "kind": "release",
+   "tags": [
+    "github",
+    "gh",
+    "release",
+    "releases"
+   ],
+   "urls": [
+    "https://github.com/{owner}/{repo}/releases/download/{tag}/{file}"
+   ],
+   "raw": "https://github.com/{owner}/{repo}/releases/download/{tag}/{file}",
+   "priority": 10
+  },
+  {
+   "id": "github-archive",
+   "name": "GitHub 源码包",
+   "kind": "source",
+   "tags": [
+    "github",
+    "源码",
+    "archive",
+    "tar.gz"
+   ],
+   "urls": [
+    "https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz"
+   ],
+   "raw": "https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz",
+   "priority": 11
+  },
+  {
+   "id": "github-raw",
+   "name": "GitHub Raw",
+   "kind": "raw",
+   "tags": [
+    "raw",
+    "github"
+   ],
+   "urls": [
+    "https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}"
+   ],
+   "raw": "https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}",
+   "priority": 12
+  },
+  {
+   "id": "tsinghua-pypi",
+   "name": "tsinghua-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://pypi.tuna.tsinghua.edu.cn/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-pypi",
+   "name": "aliyun-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/pypi/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-pypi",
+   "name": "ustc-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://pypi.mirrors.ustc.edu.cn/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-pypi",
+   "name": "huawei-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/repository/pypi/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "nju-pypi",
+   "name": "nju-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirror.nju.edu.cn/pypi/web/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "bfsu-pypi",
+   "name": "bfsu-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirrors.bfsu.edu.cn/pypi/web/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "sjtu-pypi",
+   "name": "sjtu-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirror.sjtu.edu.cn/pypi/web/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-pypi",
+   "name": "tencent-pypi",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/pypi/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-pypi-ts",
+   "name": "ustc-pypi-ts",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/pypi/web/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "pypi-official",
+   "name": "pypi-official",
+   "kind": "python",
+   "tags": [
+    "python"
+   ],
+   "urls": [
+    "https://pypi.org/simple/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "npmmirror",
+   "name": "npmmirror",
+   "kind": "npm",
+   "tags": [
+    "npm"
+   ],
+   "urls": [
+    "https://registry.npmmirror.com/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustclug-npm",
+   "name": "ustclug-npm",
+   "kind": "npm",
+   "tags": [
+    "npm"
+   ],
+   "urls": [
+    "https://npmreg.proxy.ustclug.org/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-npm",
+   "name": "huawei-npm",
+   "kind": "npm",
+   "tags": [
+    "npm"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/repository/npm/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-npm",
+   "name": "tencent-npm",
+   "kind": "npm",
+   "tags": [
+    "npm"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/npm/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "npm-official",
+   "name": "npm-official",
+   "kind": "npm",
+   "tags": [
+    "npm"
+   ],
+   "urls": [
+    "https://registry.npmjs.org/{name}/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-public",
+   "name": "aliyun-maven-public",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/public/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-central",
+   "name": "aliyun-maven-central",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/central/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-google",
+   "name": "aliyun-maven-google",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/google/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-gradle-plugin",
+   "name": "aliyun-maven-gradle-plugin",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/gradle-plugin/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-spring",
+   "name": "aliyun-maven-spring",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/spring/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-maven-jcenter",
+   "name": "aliyun-maven-jcenter",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/jcenter/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-maven",
+   "name": "tencent-maven",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-maven",
+   "name": "huawei-maven",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/repository/maven/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-maven",
+   "name": "ustc-maven",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/maven/maven2/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "maven-central-official",
+   "name": "maven-central-official",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://repo1.maven.org/maven2/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "gradle-official",
+   "name": "gradle-official",
+   "kind": "gradle",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://services.gradle.org/distributions/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-gradle",
+   "name": "tencent-gradle",
+   "kind": "gradle",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/gradle/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-gradle",
+   "name": "huawei-gradle",
+   "kind": "gradle",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/gradle/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-gradle-plugin",
+   "name": "aliyun-gradle-plugin",
+   "kind": "gradle",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://maven.aliyun.com/repository/gradle-plugin/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tsinghua-debian",
+   "name": "tsinghua-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-debian",
+   "name": "aliyun-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-debian",
+   "name": "ustc-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-debian",
+   "name": "huawei-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "sjtu-debian",
+   "name": "sjtu-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirror.sjtu.edu.cn/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-debian",
+   "name": "tencent-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "nju-debian",
+   "name": "nju-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirror.nju.edu.cn/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "bfsu-debian",
+   "name": "bfsu-debian",
+   "kind": "debian",
+   "tags": [
+    "debian"
+   ],
+   "urls": [
+    "https://mirrors.bfsu.edu.cn/debian/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tsinghua-ubuntu",
+   "name": "tsinghua-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-ubuntu",
+   "name": "aliyun-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-ubuntu",
+   "name": "ustc-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "huawei-ubuntu",
+   "name": "huawei-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "sjtu-ubuntu",
+   "name": "sjtu-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirror.sjtu.edu.cn/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-ubuntu",
+   "name": "tencent-ubuntu",
+   "kind": "ubuntu",
+   "tags": [
+    "ubuntu"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/ubuntu/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tsinghua-alpine",
+   "name": "tsinghua-alpine",
+   "kind": "alpine",
+   "tags": [
+    "alpine"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/alpine/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "aliyun-alpine",
+   "name": "aliyun-alpine",
+   "kind": "alpine",
+   "tags": [
+    "alpine"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/alpine/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-alpine",
+   "name": "ustc-alpine",
+   "kind": "alpine",
+   "tags": [
+    "alpine"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/alpine/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tencent-alpine",
+   "name": "tencent-alpine",
+   "kind": "alpine",
+   "tags": [
+    "alpine"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/alpine/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "goproxy-cn",
+   "name": "goproxy-cn",
+   "kind": "go",
+   "tags": [
+    "go"
+   ],
+   "urls": [
+    "https://goproxy.cn/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "goproxy-io",
+   "name": "goproxy-io",
+   "kind": "go",
+   "tags": [
+    "go"
+   ],
+   "urls": [
+    "https://goproxy.io/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "goproxy-tencent",
+   "name": "goproxy-tencent",
+   "kind": "go",
+   "tags": [
+    "go"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/go/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "goproxy-aliyun",
+   "name": "goproxy-aliyun",
+   "kind": "go",
+   "tags": [
+    "go"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/goproxy/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "rsproxy",
+   "name": "rsproxy",
+   "kind": "rust",
+   "tags": [
+    "rust"
+   ],
+   "urls": [
+    "https://rsproxy.cn/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "ustc-crates",
+   "name": "ustc-crates",
+   "kind": "rust",
+   "tags": [
+    "rust"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/crates.io-index/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "tuna-crates",
+   "name": "tuna-crates",
+   "kind": "rust",
+   "tags": [
+    "rust"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "conda-tuna",
+   "name": "conda-tuna",
+   "kind": "conda",
+   "tags": [
+    "conda"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/anaconda/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "conda-aliyun",
+   "name": "conda-aliyun",
+   "kind": "conda",
+   "tags": [
+    "conda"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/anaconda/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "conda-official",
+   "name": "conda-official",
+   "kind": "conda",
+   "tags": [
+    "conda"
+   ],
+   "urls": [
+    "https://repo.anaconda.com/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "docker-daocloud",
+   "name": "docker-daocloud",
+   "kind": "docker",
+   "tags": [
+    "docker"
+   ],
+   "urls": [
+    "https://docker.m.daocloud.io/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "docker-1panel",
+   "name": "docker-1panel",
+   "kind": "docker",
+   "tags": [
+    "docker"
+   ],
+   "urls": [
+    "https://docker.1panel.live/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "docker-tencent",
+   "name": "docker-tencent",
+   "kind": "docker",
+   "tags": [
+    "docker"
+   ],
+   "urls": [
+    "https://mirror.ccs.tencentyun.com/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "docker-hub-mirror",
+   "name": "docker-hub-mirror",
+   "kind": "docker",
+   "tags": [
+    "docker"
+   ],
+   "urls": [
+    "https://hub-mirror.c.163.com/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "composer-aliyun",
+   "name": "composer-aliyun",
+   "kind": "composer",
+   "tags": [
+    "composer"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/composer/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "packagist",
+   "name": "packagist",
+   "kind": "composer",
+   "tags": [
+    "composer"
+   ],
+   "urls": [
+    "https://repo.packagist.org/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "rubygems-tuna",
+   "name": "rubygems-tuna",
+   "kind": "rubygems",
+   "tags": [
+    "rubygems"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/rubygems/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "rubygems-aliyun",
+   "name": "rubygems-aliyun",
+   "kind": "rubygems",
+   "tags": [
+    "rubygems"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/rubygems/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "homebrew-tuna",
+   "name": "homebrew-tuna",
+   "kind": "homebrew",
+   "tags": [
+    "homebrew"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/homebrew/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "homebrew-ustc",
+   "name": "homebrew-ustc",
+   "kind": "homebrew",
+   "tags": [
+    "homebrew"
+   ],
+   "urls": [
+    "https://mirrors.ustc.edu.cn/homebrew-bottles/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "node-npmmirror",
+   "name": "node-npmmirror",
+   "kind": "node",
+   "tags": [
+    "node"
+   ],
+   "urls": [
+    "https://npmmirror.com/mirrors/node/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "node-huawei",
+   "name": "node-huawei",
+   "kind": "node",
+   "tags": [
+    "node"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/nodejs/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "node-tuna",
+   "name": "node-tuna",
+   "kind": "node",
+   "tags": [
+    "node"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "python-npmmirror",
+   "name": "python-npmmirror",
+   "kind": "python-binary",
+   "tags": [
+    "python-binary"
+   ],
+   "urls": [
+    "https://npmmirror.com/mirrors/python/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "python-huawei",
+   "name": "python-huawei",
+   "kind": "python-binary",
+   "tags": [
+    "python-binary"
+   ],
+   "urls": [
+    "https://mirrors.huaweicloud.com/python/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "electron-npmmirror",
+   "name": "electron-npmmirror",
+   "kind": "electron",
+   "tags": [
+    "electron"
+   ],
+   "urls": [
+    "https://npmmirror.com/mirrors/electron/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "flutter-tuna",
+   "name": "flutter-tuna",
+   "kind": "flutter",
+   "tags": [
+    "flutter"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/flutter/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "flutter-storage",
+   "name": "flutter-storage",
+   "kind": "flutter",
+   "tags": [
+    "flutter"
+   ],
+   "urls": [
+    "https://storage.flutter-io.cn/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "android-sdk-tencent",
+   "name": "android-sdk-tencent",
+   "kind": "android-sdk",
+   "tags": [
+    "android-sdk"
+   ],
+   "urls": [
+    "https://mirrors.cloud.tencent.com/AndroidSDK/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "android-googlesource-aliyun",
+   "name": "android-googlesource-aliyun",
+   "kind": "android-sdk",
+   "tags": [
+    "android-sdk"
+   ],
+   "urls": [
+    "https://mirrors.aliyun.com/android.googlesource.com/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "android-official",
+   "name": "android-official",
+   "kind": "android-sdk",
+   "tags": [
+    "android-sdk"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "android-ndk-official",
+   "name": "android-ndk-official",
+   "kind": "android-ndk",
+   "tags": [
+    "android-ndk"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/android-ndk-r27-windows.zip"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "maven-google-official",
+   "name": "maven-google-official",
+   "kind": "maven",
+   "tags": [
+    "maven"
+   ],
+   "urls": [
+    "https://dl.google.com/dl/android/maven2/"
+   ],
+   "priority": 20
+  }
+ ],
+ "direct": [
+  {
+   "id": "jdk-temurin17",
+   "name": "Eclipse Temurin JDK 17",
+   "kind": "tool",
+   "tags": [
+    "jdk",
+    "java",
+    "temurin"
+   ],
+   "urls": [
+    "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse",
+    "https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "jdk-temurin21",
+   "name": "Eclipse Temurin JDK 21",
+   "kind": "tool",
+   "tags": [
+    "jdk",
+    "java",
+    "temurin"
+   ],
+   "urls": [
+    "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse",
+    "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "jdk-temurin25",
+   "name": "Eclipse Temurin JDK 25",
+   "kind": "tool",
+   "tags": [
+    "jdk",
+    "java",
+    "temurin"
+   ],
+   "urls": [
+    "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "gradle-8.12",
+   "name": "Gradle 8.12",
+   "kind": "tool",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://services.gradle.org/distributions/gradle-8.12-bin.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "gradle-8.12-all",
+   "name": "Gradle 8.12 (含源码)",
+   "kind": "tool",
+   "tags": [
+    "gradle"
+   ],
+   "urls": [
+    "https://services.gradle.org/distributions/gradle-8.12-all.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "android-platform-tools",
+   "name": "Android SDK Platform Tools",
+   "kind": "tool",
+   "tags": [
+    "adb",
+    "platform-tools"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/platform-tools-latest-linux.zip",
+    "https://dl.google.com/android/repository/platform-tools-latest-windows.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "android-cmdline-tools",
+   "name": "Android SDK Command Line Tools",
+   "kind": "tool",
+   "tags": [
+    "sdkmanager",
+    "cmdline-tools"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "android-ndk-r27",
+   "name": "Android NDK r27",
+   "kind": "tool",
+   "tags": [
+    "ndk"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/android-ndk-r27-windows.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "android-build-tools",
+   "name": "Android Build Tools 35.0.0",
+   "kind": "tool",
+   "tags": [
+    "aapt2",
+    "build-tools"
+   ],
+   "urls": [
+    "https://dl.google.com/android/repository/build-tools_r35-linux.zip",
+    "https://dl.google.com/android/repository/build-tools_r35-windows.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "jadx",
+   "name": "jadx",
+   "kind": "tool",
+   "tags": [
+    "jadx",
+    "反编译"
+   ],
+   "urls": [
+    "https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.2.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "apktool",
+   "name": "Apktool",
+   "kind": "tool",
+   "tags": [
+    "apktool"
+   ],
+   "urls": [
+    "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "scrcpy",
+   "name": "scrcpy",
+   "kind": "tool",
+   "tags": [
+    "scrcpy",
+    "投屏"
+   ],
+   "urls": [
+    "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip",
+    "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-linux-amd64-v2.7.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "ffmpeg",
+   "name": "FFmpeg (BtbN builds)",
+   "kind": "tool",
+   "tags": [
+    "ffmpeg",
+    "视频"
+   ],
+   "urls": [
+    "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "yt-dlp",
+   "name": "yt-dlp",
+   "kind": "tool",
+   "tags": [
+    "yt-dlp",
+    "下载器"
+   ],
+   "urls": [
+    "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "aria2",
+   "name": "aria2",
+   "kind": "tool",
+   "tags": [
+    "aria2",
+    "下载"
+   ],
+   "urls": [
+    "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win64.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "notepad-plus-plus",
+   "name": "Notepad++",
+   "kind": "tool",
+   "tags": [
+    "notepad++",
+    "编辑器"
+   ],
+   "urls": [
+    "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.8.5/npp.8.8.5.Installer.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "vscode",
+   "name": "Visual Studio Code",
+   "kind": "tool",
+   "tags": [
+    "vscode",
+    "编辑器"
+   ],
+   "urls": [
+    "https://update.code.visualstudio.com/latest/linux-deb-x64/stable",
+    "https://update.code.visualstudio.com/latest/win32-x64-user/stable"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "obsidian",
+   "name": "Obsidian",
+   "kind": "tool",
+   "tags": [
+    "obsidian",
+    "笔记"
+   ],
+   "urls": [
+    "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.8.10/Obsidian-1.8.10.AppImage"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "element",
+   "name": "Element Desktop",
+   "kind": "tool",
+   "tags": [
+    "element",
+    "聊天"
+   ],
+   "urls": [
+    "https://github.com/element-hq/element-desktop/releases/download/v1.11.69/Element-1.11.69-x86_64.AppImage"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "vlc",
+   "name": "VLC",
+   "kind": "tool",
+   "tags": [
+    "vlc",
+    "播放器"
+   ],
+   "urls": [
+    "https://get.videolan.org/vlc/3.0.21/linux/vlc-3.0.21-linux-x86_64.tar.xz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "gimp",
+   "name": "GIMP",
+   "kind": "tool",
+   "tags": [
+    "gimp",
+    "图像"
+   ],
+   "urls": [
+    "https://download.gimp.org/pub/gimp/2.10/gimp-2.10.38-x86_64.AppImage"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "krita",
+   "name": "Krita",
+   "kind": "tool",
+   "tags": [
+    "krita",
+    "绘画"
+   ],
+   "urls": [
+    "https://github.com/KDE/krita/releases/download/v5.2.6/Krita-5.2.6-x86_64.AppImage"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "blender",
+   "name": "Blender",
+   "kind": "tool",
+   "tags": [
+    "blender",
+    "建模"
+   ],
+   "urls": [
+    "https://download.blender.org/release/Blender4.3/blender-4.3.1-linux-x64.tar.xz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "cmake",
+   "name": "CMake",
+   "kind": "tool",
+   "tags": [
+    "cmake",
+    "构建"
+   ],
+   "urls": [
+    "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "ninja",
+   "name": "Ninja",
+   "kind": "tool",
+   "tags": [
+    "ninja",
+    "构建"
+   ],
+   "urls": [
+    "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "msys2",
+   "name": "MSYS2",
+   "kind": "tool",
+   "tags": [
+    "msys2",
+    "终端"
+   ],
+   "urls": [
+    "https://repo.msys2.org/distrib/msys2-x86_64-latest.sfx.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "git-windows",
+   "name": "Git for Windows",
+   "kind": "tool",
+   "tags": [
+    "git",
+    "版本控制"
+   ],
+   "urls": [
+    "https://github.com/git-for-windows/git/releases/download/v2.48.1.windows.1/PortableGit-2.48.1-64-bit.7z.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "putty",
+   "name": "PuTTY",
+   "kind": "tool",
+   "tags": [
+    "putty",
+    "ssh"
+   ],
+   "urls": [
+    "https://the.earth.li/~sgtatham/putty/latest/x64/putty.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "rustup",
+   "name": "rustup-init",
+   "kind": "tool",
+   "tags": [
+    "rust",
+    "rustup"
+   ],
+   "urls": [
+    "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "golang",
+   "name": "Go 官方包",
+   "kind": "tool",
+   "tags": [
+    "go",
+    "golang"
+   ],
+   "urls": [
+    "https://golang.google.cn/dl/go1.23.4.linux-amd64.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "flutter-linux",
+   "name": "Flutter SDK (linux)",
+   "kind": "tool",
+   "tags": [
+    "flutter"
+   ],
+   "urls": [
+    "https://storage.flutter-io.cn/flutter_infra_release/releases/stable/linux/flutter_linux_3.27.1-stable.tar.xz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "intellij",
+   "name": "IntelliJ IDEA Community",
+   "kind": "tool",
+   "tags": [
+    "idea",
+    "jetbrains"
+   ],
+   "urls": [
+    "https://download.jetbrains.com/idea/ideaIC-2024.3.4.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "winscp",
+   "name": "WinSCP",
+   "kind": "tool",
+   "tags": [
+    "winscp",
+    "sftp"
+   ],
+   "urls": [
+    "https://winscp.net/download/WinSCP-6.3.5-Installer.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "7zip",
+   "name": "7-Zip",
+   "kind": "tool",
+   "tags": [
+    "7zip",
+    "压缩"
+   ],
+   "urls": [
+    "https://www.7-zip.org/a/7z2409-x64.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "everything",
+   "name": "Everything (Windows 搜索)",
+   "kind": "tool",
+   "tags": [
+    "everything",
+    "搜索"
+   ],
+   "urls": [
+    "https://www.voidtools.com/Everything-1.4.1.1028.x64-Installer.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "huggingface",
+   "name": "Hugging Face 模型仓库",
+   "kind": "model",
+   "tags": [
+    "huggingface",
+    "模型",
+    "hf"
+   ],
+   "urls": [
+    "https://huggingface.co/{owner}/{repo}/resolve/main/{file}"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "modelscope",
+   "name": "ModelScope 模型仓库",
+   "kind": "model",
+   "tags": [
+    "modelscope",
+    "魔搭",
+    "模型"
+   ],
+   "urls": [
+    "https://modelscope.cn/models/{owner}/{repo}/resolve/master/{file}"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "ollama-registry",
+   "name": "Ollama 模型仓库",
+   "kind": "model",
+   "tags": [
+    "ollama",
+    "模型"
+   ],
+   "urls": [
+    "https://registry.ollama.ai/v2/library/{name}/tags/list"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "civitai",
+   "name": "Civitai 模型仓库",
+   "kind": "model",
+   "tags": [
+    "civitai",
+    "模型"
+   ],
+   "urls": [
+    "https://civitai.com/api/download/models/{id}"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "ubuntu-iso",
+   "name": "Ubuntu ISO",
+   "kind": "system",
+   "tags": [
+    "ubuntu",
+    "iso"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-releases/24.04/ubuntu-24.04.2-desktop-amd64.iso"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "debian-iso",
+   "name": "Debian ISO",
+   "kind": "system",
+   "tags": [
+    "debian",
+    "iso"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/debian-cd/current/amd64/"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "android-studio",
+   "name": "Android Studio",
+   "kind": "tool",
+   "tags": [
+    "android studio",
+    "as"
+   ],
+   "urls": [
+    "https://redirector.gvt1.com/edgedl/android/studio/ide-zips/2024.2.1.12/android-studio-2024.2.1.12-linux.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "mongodb",
+   "name": "MongoDB 社区版",
+   "kind": "tool",
+   "tags": [
+    "mongodb"
+   ],
+   "urls": [
+    "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-8.0.4.tgz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "redis",
+   "name": "Redis 源码包",
+   "kind": "tool",
+   "tags": [
+    "redis"
+   ],
+   "urls": [
+    "https://download.redis.io/releases/redis-7.4.1.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "mysql",
+   "name": "MySQL 社区版",
+   "kind": "tool",
+   "tags": [
+    "mysql"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/mysql/downloads/MySQL-8.4.2/mysql-8.4.2-linux-glibc2.28-x86_64.tar.xz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "postgres",
+   "name": "PostgreSQL 源码包",
+   "kind": "tool",
+   "tags": [
+    "postgres",
+    "postgresql"
+   ],
+   "urls": [
+    "https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "openjdk-src",
+   "name": "OpenJDK 源码",
+   "kind": "source",
+   "tags": [
+    "jdk",
+    "源码"
+   ],
+   "urls": [
+    "https://github.com/openjdk/jdk/releases/download/jdk-21.0.2%2B13/openjdk-21.0.2_linux-x64_bin.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "busybox",
+   "name": "BusyBox",
+   "kind": "tool",
+   "tags": [
+    "busybox"
+   ],
+   "urls": [
+    "https://busybox.net/downloads/binaries/1.35.0-x86_64-linux-musl/busybox"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "toybox",
+   "name": "ToyBox",
+   "kind": "tool",
+   "tags": [
+    "toybox"
+   ],
+   "urls": [
+    "https://github.com/landley/toybox/archive/refs/tags/0.8.11.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "alpine-minirootfs",
+   "name": "Alpine minirootfs",
+   "kind": "system",
+   "tags": [
+    "alpine",
+    "rootfs"
+   ],
+   "urls": [
+    "https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "termux-bootstrap",
+   "name": "Termux bootstrap",
+   "kind": "system",
+   "tags": [
+    "termux"
+   ],
+   "urls": [
+    "https://github.com/termux/termux-packages/releases/download/bootstrap/bootstrap-aarch64.zip"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "apkmirror",
+   "name": "APKMirror 应用下载",
+   "kind": "apk",
+   "tags": [
+    "apk",
+    "应用"
+   ],
+   "urls": [
+    "https://apkmirror.com/apk/{owner}/{app}/"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "f-droid",
+   "name": "F-Droid 应用仓库",
+   "kind": "apk",
+   "tags": [
+    "apk",
+    "f-droid",
+    "应用"
+   ],
+   "urls": [
+    "https://f-droid.org/repo/index.xml"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "itch",
+   "name": "itch.io 下载页",
+   "kind": "generic",
+   "tags": [
+    "itch",
+    "游戏"
+   ],
+   "urls": [
+    "https://itch.io/"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "steam",
+   "name": "Steam 安装包",
+   "kind": "tool",
+   "tags": [
+    "steam",
+    "游戏"
+   ],
+   "urls": [
+    "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe"
+   ],
+   "priority": 30
+  },
+  {
+   "id": "winget-cli",
+   "name": "winget-cli 源码",
+   "kind": "tool",
+   "tags": [
+    "winget"
+   ],
+   "urls": [
+    "https://github.com/microsoft/winget-cli/releases/download/v1.9.25200/DesktopAppInstaller.zip"
+   ],
+   "priority": 30
+  }
+ ]
+}
