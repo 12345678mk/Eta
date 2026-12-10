@@ -477,6 +477,7 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.MeetingRooms -> "会议室"
     is AppRoute.MeetingRoomEdit -> "会议室配置"
     is AppRoute.Proposals -> "待批准"
+    is AppRoute.Library -> "资料库"
     is AppRoute.ImageGenSettings -> stringResource(R.string.image_gen_settings_title)
     is AppRoute.ImageGenGallery -> stringResource(R.string.image_gen_gallery_title)
     is AppRoute.Skills -> stringResource(R.string.route_skills)

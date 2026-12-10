@@ -94,6 +94,7 @@ import io.github.mangi.eta.ui.screens.settings.DownloadSourcesScreen
 import io.github.mangi.eta.ui.screens.meeting.MeetingRoomEditScreen
 import io.github.mangi.eta.ui.screens.meeting.MeetingRoomsScreen
 import io.github.mangi.eta.ui.screens.settings.ProposalsScreen
+import io.github.mangi.eta.ui.screens.library.LibraryScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
 import io.github.mangi.eta.ui.screens.settings.ExpertListScreen
@@ -575,6 +576,9 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.Proposals>(swipeDismiss = activeSwipeDismiss) {
                         ProposalsScreen(onBack = ::popRoute)
+                    }
+                    entry<AppRoute.Library>(swipeDismiss = activeSwipeDismiss) {
+                        LibraryScreen(onBack = ::popRoute)
                     }
                     entry<AppRoute.MeetingRoomEdit>(swipeDismiss = activeSwipeDismiss) { route ->
                         MeetingRoomEditScreen(

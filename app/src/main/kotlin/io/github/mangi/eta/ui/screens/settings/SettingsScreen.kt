@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Info
@@ -669,6 +670,12 @@ private fun SettingsPageContent(
                     summary = "按片段覆盖系统提示，改完即生效",
                     startAction = { SettingsIcon(Icons.Rounded.Description) },
                     onClick = { onNavigate(AppRoute.PromptOverrides) },
+                )
+                ArrowPreference(
+                    title = "资料库",
+                    summary = "专家正文、技能文档与你的资料，AI 默认会读",
+                    startAction = { SettingsIcon(Icons.Rounded.FolderOpen) },
+                    onClick = { onNavigate(AppRoute.Library) },
                 )
                 ArrowPreference(
                     title = "待批准",

@@ -194,6 +194,16 @@ internal object LibraryStore {
         return ok
     }
 
+    /** 删除一个条目。 */
+    fun removeEntry(context: Context, id: String): Boolean {
+        val file = File(entriesDir(context), "$id.md")
+        val ok = runCatching { file.delete() }.getOrDefault(false)
+        val current = index(context).entries.filterNot { it.id == id }
+        writeIndex(context, current)
+        refresh(context)
+        return ok
+    }
+
     private fun writeIndex(context: Context, entries: List<LibraryEntry>) {
         val array = JSONArray()
         entries.forEach { entry ->
