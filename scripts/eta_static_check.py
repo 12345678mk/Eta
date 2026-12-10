@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Eta 本地静态自查：推送前把低级错误拦在本地。
+
+检查两类（都是线上编译翻车最多的类型）：
+
+1. **漏 import**：项目内定义的扩展函数（如 `fun Modifier.padding(...)`）被用到，
+   但当前文件没有对应 import。Kotlin 编译器才会报错，本地秒级就能抓到。
+2. **when 不穷尽**：`when (route)` 之类的分支覆盖不全 sealed 子类，
+   新增 `AppRoute.X` 后忘了补 `when` 分支就会编译失败。
+
+用法：
+    python3 scripts/eta_static_check.py            # 扫全项目
+    python3 scripts/eta_static_check.py --changed  # 只扫 git 改动的文件
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SRC = ROOT / "app/src/main/kotlin"
+
+DECL_FILE = re.compile(r"^\s*(?:internal |private |public |protected |abstract |open |sealed |data |value |enum |annotation |suspend |inline |operator |infix |tailrec |external |const |lateinit |override |expect |actual )*"
+                       r"(?:class|interface|object|typealias)\s+([A-Za-z_][A-Za-z0-9_]*)")
+DECL_FUN = re.compile(r"^\s*(?:internal |private |public |protected |suspend |inline |operator |infix |tailrec |external |override |expect |actual )*"
+                      r"fun\s+(?:<[^>]+>\s*)?(?:[A-Za-z_][A-Za-z0-9_<>?,.\s]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+DECL_TOP = re.compile(r"^\s*(?:internal |private |public |protected |const |lateinit |override )*"
+                      r"(?:val|var)\s+([A-Za-z_][A-Za-z0-9_]*)")
+EXT_FUN = re.compile(r"^\s*(?:internal |private |public |protected |suspend |inline |operator |infix |tailrec )*"
+                     r"fun\s+(?:<[^>]+>\s*)?([A-Z][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+EXT_PROP = re.compile(r"^\s*(?:internal |private |public |protected )*"
+                      r"(?:val|var)\s+([A-Z][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)")
+IMPORT = re.compile(r"^\s*import\s+([A-Za-z0-9_.]+)")
+PACKAGE = re.compile(r"^\s*package\s+([A-Za-z0-9_.]+)")
+USE_MEMBER = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\.([a-z][A-Za-z0-9_]*)")
+# 标准库类型的扩展多数来自 kotlin.*，不当作“项目内定义”处理，否则误报满屏。
+STDLIB_OWNERS = {
+    "String", "Int", "Long", "Double", "Float", "Boolean", "Char", "Byte", "Short",
+    "List", "MutableList", "Map", "MutableMap", "Set", "MutableSet", "Array",
+    "Throwable", "Exception", "Enum", "Collection", "Iterable", "Sequence", "Pair", "Triple",
+    "Number", "Comparable", "Result", "Unit", "Regex", "CharSequence", "IntRange", "IntArray",
+}
+SEALED_IFACE = re.compile(r"^\s*(?:internal |private |public )*sealed\s+interface\s+([A-Za-z_][A-Za-z0-9_]*)")
+# RowScope / ColumnScope / BoxScope 的成员扩展：在作用域内直接可用，不需要 import。
+SCOPE_MEMBERS = {
+    "weight", "align", "alignBy", "matchParentSize", "absoluteOffset", "absoluteAlign",
+    "fillMaxWidth", "fillMaxHeight", "padding", "size", "background", "zIndex",
+    "isStatic", "isVolatile", "animateItem", "alignByBaseline",
+    "fillParentMaxSize", "fillParentMaxWidth", "fillParentMaxHeight",
+}
+WHEN_SUBJ = re.compile(r"when\s*\(\s*([a-zA-Z_][A-Za-z0-9_]*)\s*\)")
+
+
+def kotlin_files() -> list[pathlib.Path]:
+    return sorted(SRC.rglob("*.kt"))
+
+
+def scan() -> tuple[dict, dict, dict, dict, dict, dict, dict]:
+    """返回：包内顶层声明、扩展函数定义、扩展属性定义、sealed 子类、文件内容、已知库成员。"""
+    top_level: dict[str, set[str]] = defaultdict(set)   # package -> names
+    ext_fun: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))   # owner -> name -> packages
+    ext_prop: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    sealed_children: dict[str, set[str]] = defaultdict(set)
+    contents: dict[pathlib.Path, str] = {}
+    known_layout: set[str] = set()
+    known_icons: set[str] = set()
+
+    for path in kotlin_files():
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        contents[path] = text
+        package = ""
+        for line in text.splitlines():
+            m = PACKAGE.match(line)
+            if m:
+                package = m.group(1)
+                continue
+            m = SEALED_IFACE.match(line)
+            if m:
+                sealed_children.setdefault(m.group(1), set())
+                continue
+            m = EXT_FUN.match(line)
+            if m:
+                ext_fun[m.group(1)][m.group(2)].add(package)
+                continue
+            m = EXT_PROP.match(line)
+            if m:
+                ext_prop[m.group(1)][m.group(2)].add(package)
+                continue
+            m = DECL_FILE.match(line)
+            if m:
+                top_level[package].add(m.group(1))
+                continue
+            m = DECL_FUN.match(line)
+            if m:
+                top_level[package].add(m.group(1))
+                continue
+            m = DECL_TOP.match(line)
+            if m:
+                top_level[package].add(m.group(1))
+
+    # sealed 子类：形如 "data object X : SealedBase" / "data class X(val ...) : SealedBase"
+    for path, text in contents.items():
+        for line in text.splitlines():
+            m = re.match(r"^\s*(?:internal |private |public |data |value |enum |sealed )*"
+                         r"(?:object|class|interface)\s+([A-Za-z_][A-Za-z0-9_]*)[^(]*:\s*([A-Za-z_][A-Za-z0-9_.]*)", line)
+            if m:
+                child, parent = m.group(1), m.group(2).split(".")[-1]
+                if parent in sealed_children:
+                    sealed_children[parent].add(child)
+
+    return top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons
+
+
+def check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons) -> list[str]:
+    problems: list[str] = []
+    modifier_use = re.compile(r"\bModifier\.([a-z][A-Za-z0-9_]*)")
+    icon_use = re.compile(r"\bIcons\.(?:AutoMirrored\.)?Rounded\.([A-Z][A-Za-z0-9_]*)")
+    for path in paths:
+        text = contents.get(path) or path.read_text(encoding="utf-8", errors="ignore")
+        package = ""
+        imports: set[str] = set()
+        imported_simple: set[str] = set()
+        for line in text.splitlines():
+            m = PACKAGE.match(line)
+            if m:
+                package = m.group(1)
+            m = IMPORT.match(line)
+            if m:
+                full = m.group(1)
+                imports.add(full)
+                imported_simple.add(full.split(".")[-1])
+                if full.startswith("androidx.compose.foundation.layout."):
+                    known_layout.add(full.split(".")[-1])
+                if full.startswith("androidx.compose.material.icons.rounded."):
+                    known_icons.add(full.split(".")[-1])
+                if full.startswith("androidx.compose.material.icons.automirrored.rounded."):
+                    known_icons.add(full.split(".")[-1])
+
+        local_names = top_level.get(package, set())
+
+        # 1) 漏 import：项目内定义的扩展函数/属性被用到，但当前文件没有 import
+        for owner, member in set(USE_MEMBER.findall(text)):
+            if owner in STDLIB_OWNERS:
+                continue
+            if owner in imported_simple or owner in local_names:
+                continue
+            if member in imported_simple:
+                # 已经 import 了同名扩展（如 kotlin.text.format），不报
+                continue
+            targets = ext_fun.get(owner, {}).get(member)
+            if not targets:
+                targets = ext_prop.get(owner, {}).get(member)
+            if not targets:
+                continue
+            needed = {f"{pkg}.{member}" for pkg in targets if pkg != package}
+            if needed and not (needed & imports):
+                problems.append(
+                    f"{path.relative_to(ROOT)}: 可能漏 import —— {owner}.{member} 定义在 "
+                    f"{', '.join(sorted(needed))}，当前文件未 import"
+                )
+
+        # 2) when 穷尽：when(x) 的 x 是 sealed 类型时，检查是否覆盖全部子类
+        sealed_types = {name for name in sealed_children if sealed_children[name]}
+        for subject in set(WHEN_SUBJ.findall(text)):
+            if subject not in sealed_types:
+                continue
+            children = sealed_children[subject]
+            if not children:
+                continue
+            # 粗略取该 when 覆盖的分支：is X -> / X -> / X, -> 形式
+            window = text
+            branches = set(re.findall(r"\bis\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:,|->)", window))
+            branches |= set(re.findall(r"^\s*([A-Z][A-Za-z0-9_]*)\s*(?:,|->)", window, re.M))
+            missing = {c for c in children if c not in branches}
+            if missing and "else ->" not in window:
+                problems.append(
+                    f"{path.relative_to(ROOT)}: when({subject}) 可能不穷尽 —— 缺少 "
+                    f"{', '.join(sorted(missing))}（新增 sealed 子类后记得补分支）"
+                )
+        # 3) Compose Modifier 扩展漏 import（padding / clickable / background …）
+        project_modifier_members = set(ext_fun.get("Modifier", {}).keys()) | set(ext_prop.get("Modifier", {}).keys())
+        for name in set(modifier_use.findall(text)):
+            if name in known_layout or name in imported_simple:
+                continue
+            if name in project_modifier_members:
+                continue  # 项目内自定义扩展，由检查 1 负责
+            if name in SCOPE_MEMBERS:
+                continue  # RowScope/ColumnScope 成员，作用域内无需 import
+            problems.append(
+                f"{path.relative_to(ROOT)}: 可能漏 import —— Modifier.{name} "
+                f"(androidx.compose.foundation.layout.{name})"
+            )
+
+        # 4) Material 图标名写错 / 漏 import
+        for name in set(icon_use.findall(text)):
+            if name in known_icons or name in imported_simple:
+                continue
+            problems.append(
+                f"{path.relative_to(ROOT)}: 可能漏 import 或图标不存在 —— Icons.Rounded.{name}"
+            )
+    return problems
+
+
+def changed_files() -> list[pathlib.Path]:
+    out = subprocess.run(
+        ["git", "-C", str(ROOT), "diff", "--name-only", "HEAD"],
+        capture_output=True, text=True, check=False,
+    ).stdout.split()
+    out += subprocess.run(
+        ["git", "-C", str(ROOT), "diff", "--name-only", "--cached"],
+        capture_output=True, text=True, check=False,
+    ).stdout.split()
+    files = []
+    for name in set(out):
+        if name.endswith(".kt"):
+            files.append(ROOT / name)
+    return files
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--changed", action="store_true", help="只检查 git 改动的文件（默认）")
+    parser.add_argument("--all", action="store_true", help="扫描全项目（只作体检报告）")
+    args = parser.parse_args()
+
+    top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons = scan()
+    if args.all:
+        paths = list(kotlin_files())
+    else:
+        paths = changed_files()
+    problems = check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons)
+
+    if not problems:
+        print(f"静态自查通过：检查 {len(paths)} 个文件，无问题。")
+        return 0
+    print(f"静态自查发现 {len(problems)} 个疑似问题：")
+    for problem in sorted(set(problems)):
+        print(" -", problem)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
