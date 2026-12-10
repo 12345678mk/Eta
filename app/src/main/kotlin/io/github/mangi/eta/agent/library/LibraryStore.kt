@@ -137,6 +137,10 @@ internal object LibraryStore {
      * @return 新写入的条目数
      */
     fun seedFromBuiltinSources(context: Context): Int {
+        // 已经建过库就不重复写：否则每次启动都会重写全部条目。
+        if (runCatching { indexFile(context).isFile }.getOrDefault(false)) {
+            return 0
+        }
         val entries = mutableListOf<LibraryEntry>()
         readAssetFiles(context, EXPERT_ASSETS) { name, text ->
             val parsed = SkillParser.parseSkillFileFromText(text)
