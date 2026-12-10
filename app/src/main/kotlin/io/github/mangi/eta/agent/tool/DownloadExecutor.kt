@@ -28,7 +28,12 @@ internal class DownloadExecutor(
     private val client: OkHttpClient = AgentHttpClient.client,
 ) {
 
-    suspend fun execute(args: JSONObject): String = withContext(Dispatchers.IO) {
+    /** 同步入口：工具执行器不是挂起上下文。 */
+    fun execute(args: JSONObject): String = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+        executeSuspend(args)
+    }
+
+    suspend fun executeSuspend(args: JSONObject): String = withContext(Dispatchers.IO) {
         val url = args.optString("url").trim()
         if (url.isEmpty()) {
             return@withContext error("DOWNLOAD_URL_REQUIRED", "请提供要下载的 URL")
@@ -38,7 +43,7 @@ internal class DownloadExecutor(
         if (scheme != "http" && scheme != "https") {
             return@withContext error("DOWNLOAD_URL_INVALID", "只支持 http/https 地址")
         }
-        val host = uri.host.orEmpty()
+        val host = uri?.host.orEmpty()
         val catalog = DownloadSources.catalog(context)
         if (!catalog.isAllowedHost(host)) {
             return@withContext error(
@@ -167,11 +172,13 @@ internal class DownloadExecutor(
                     }.getOrDefault(Long.MAX_VALUE)
                 }
             }
-            val scored = futures.mapIndexed { index, future ->
+            val scored = futures.map { future ->
                 val latency = runCatching { future.get(6, TimeUnit.SECONDS) }.getOrDefault(Long.MAX_VALUE)
-                candidate to latency
+                latency
             }
-            scored.sortedBy { it.second }.map { it.first }
+            candidates.indices
+                .sortedBy { index -> scored.getOrElse(index) { Long.MAX_VALUE } }
+                .map { index -> candidates[index] }
         } finally {
             pool.shutdownNow()
         }

@@ -91,6 +91,8 @@ import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.LimitsScreen
 import io.github.mangi.eta.ui.screens.settings.DownloadSourcesScreen
+import io.github.mangi.eta.ui.screens.meeting.MeetingRoomEditScreen
+import io.github.mangi.eta.ui.screens.meeting.MeetingRoomsScreen
 import io.github.mangi.eta.ui.screens.settings.TaskTimelineScreen
 import io.github.mangi.eta.agent.tool.UserChoiceBridge
 import io.github.mangi.eta.ui.screens.settings.ExpertListScreen
@@ -561,6 +563,20 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.DownloadSources>(swipeDismiss = activeSwipeDismiss) {
                         DownloadSourcesScreen(onBack = ::popRoute)
+                    }
+                    entry<AppRoute.MeetingRooms>(swipeDismiss = activeSwipeDismiss) {
+                        MeetingRoomsScreen(
+                            onBack = ::popRoute,
+                            onOpenRoom = { roomId -> pushRoute(AppRoute.MeetingRoomEdit(roomId)) },
+                            onCreateRoom = { pushRoute(AppRoute.MeetingRoomEdit(null)) },
+                        )
+                    }
+                    entry<AppRoute.MeetingRoomEdit>(swipeDismiss = activeSwipeDismiss) { route ->
+                        MeetingRoomEditScreen(
+                            roomId = route.roomId,
+                            onBack = ::popRoute,
+                            onSaved = ::popRoute,
+                        )
                     }
                     entry<AppRoute.TaskTimeline>(swipeDismiss = activeSwipeDismiss) {
                         TaskTimelineScreen(onBack = ::popRoute)
