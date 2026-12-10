@@ -147,8 +147,12 @@ internal class AgentRuntimeRunExecutor(
                 .filter { member -> request.prompt.contains("@${member.role}", ignoreCase = true) }
                 .map { it.role }
                 .distinct()
-            val teamBudgetTokens = activeExpert?.budgetTokens ?: 0
-            val teamMaxMemberCalls = activeExpert?.maxMemberCalls ?: 0
+            // 团队来源有两种：绑定团队专家，或设了默认会议室——两者都启用团队机制。
+            val isTeamSession = activeExpert?.type == "team" || meetingRoom != null
+            val teamBudgetTokens = meetingRoom?.budget?.maxTokens?.takeIf { it > 0 }
+                ?: (activeExpert?.budgetTokens ?: 0)
+            val teamMaxMemberCalls = meetingRoom?.budget?.maxCalls?.takeIf { it > 0 }
+                ?: (activeExpert?.maxMemberCalls ?: 0)
             var teamTokensUsed = 0
             var teamMemberCalls = 0
             var teamBudgetExceeded = false
@@ -272,7 +276,7 @@ internal class AgentRuntimeRunExecutor(
             val browserKey = AgentConversationIdentity.fromHandoff(request.handoff, request.runId)
             browserBinding = BrowserSessionRegistry.acquireRun(browserKey, request.runId)
             // 团队阶段协议：一轮普通对话开始时清空阶段账本，避免上一轮阶段串味；非团队专家不受影响。
-            if (activeExpert?.type == "team" && request.operation == AgentRuntimeWire.OP_CHAT) {
+            if (isTeamSession && request.operation == AgentRuntimeWire.OP_CHAT) {
                 TeamStageStore.beginTurn(browserKey)
             }
             guiRun = guiControl.openRun(request.runId, runController) { status ->
@@ -464,7 +468,7 @@ internal class AgentRuntimeRunExecutor(
                     null
                 }
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
-                if (activeExpert?.type == "team" && !teamHasDelegated &&
+                if (isTeamSession && !teamHasDelegated &&
                     call.name in setOf("write_file", "edit_file", "terminal", "terminal_job")
                 ) {
                     return@ToolExecutor AgentModelClient.ToolResult(
