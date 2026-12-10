@@ -275,6 +275,21 @@ def check_removed_symbols(contents) -> list[str]:
     return problems
 
 
+def tool_icon_gaps() -> list[str]:
+    """AgentToolRequirements 里登记的工具，必须在 ToolIcons 有专属图标（与 ToolCatalogUiTest 同规则）。"""
+    req_path = ROOT / "app/src/main/kotlin/io/github/mangi/eta/agent/tool/AgentToolRequirements.kt"
+    icons_path = ROOT / "app/src/main/kotlin/io/github/mangi/eta/ui/components/ToolIcons.kt"
+    if not req_path.is_file() or not icons_path.is_file():
+        return []
+    req_text = req_path.read_text(encoding="utf-8", errors="ignore")
+    icons_text = icons_path.read_text(encoding="utf-8", errors="ignore")
+    registered = set()
+    for block in re.findall(r"register\(\s*RootRequirement\.\w+,(.*?)\n\s*\)", req_text, re.S):
+        registered |= set(re.findall(r'"([a-z0-9_]+)"', block))
+    mapped = set(re.findall(r'"([a-z0-9_]+)"', icons_text))
+    return sorted(name for name in registered if name not in mapped)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--changed", action="store_true", help="只检查 git 改动的文件（默认）")
@@ -288,6 +303,8 @@ def main() -> int:
         paths = changed_files()
     problems = check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_layout, known_icons, ext_members)
     problems += check_removed_symbols(contents)
+    for name in tool_icon_gaps():
+        problems.append(f"工具 {name} 已登记但没有专属图标（ToolIcons.kt 缺少映射）")
 
     if not problems:
         print(f"静态自查通过：检查 {len(paths)} 个文件，无问题。")

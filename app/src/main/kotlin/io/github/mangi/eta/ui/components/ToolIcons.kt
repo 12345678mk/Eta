@@ -136,6 +136,7 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "library_read" -> Icons.Rounded.Description
     "propose_member" -> Icons.Rounded.AccountTree
     "propose_library_item" -> Icons.Rounded.EditNote
+    "meeting_stage" -> Icons.Rounded.Schedule
     "propose_expert" -> Icons.Rounded.Psychology
     "conversation_history" -> Icons.AutoMirrored.Rounded.MenuBook
     "update_task_list" -> Icons.Rounded.AccountTree
