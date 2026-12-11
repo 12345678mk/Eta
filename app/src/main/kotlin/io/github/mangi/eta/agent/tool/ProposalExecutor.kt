@@ -240,7 +240,7 @@ internal class ProposalExecutor(private val context: Context) {
                 .toString()
         }
         val payload = JSONObject()
-            .put("conversationId", io.github.mangi.eta.agent.expert.CurrentConversation.id)
+            .put("conversationId", io.github.mangi.eta.agent.expert.CurrentConversation.id.orEmpty())
             .put("key", key)
             .put("title", definition.title)
             .put("value", clamped)

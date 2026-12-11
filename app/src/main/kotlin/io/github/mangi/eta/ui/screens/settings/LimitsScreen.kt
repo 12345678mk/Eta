@@ -42,7 +42,7 @@ internal fun LimitsScreen(
     val scope = rememberCoroutineScope()
     val overrides by LimitsRepository.limitsFlow().collectAsStateWithLifecycle(initialValue = emptyMap())
     // AI 申请、用户批准后的会话级覆盖：只影响当前这次会话。
-    val conversationId = io.github.mangi.eta.agent.expert.CurrentConversation.id
+    val conversationId = io.github.mangi.eta.agent.expert.CurrentConversation.id.orEmpty()
     var sessionOverrides by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     LaunchedEffect(conversationId) {
         sessionOverrides = LimitsRepository.sessionOverrides(conversationId)
