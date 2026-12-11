@@ -332,7 +332,14 @@ internal fun LibraryScreen(
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier
                                     .padding(horizontal = 6.dp, vertical = 6.dp)
-                                    .clickable { editing = entry },
+                                    .clickable {
+                                        // 列表里是索引元数据，正文是空的；先读带正文的完整条目再弹编辑。
+                                        scope.launch {
+                                            editing = withContext(Dispatchers.IO) {
+                                                LibraryStore.readEntry(context, entry.id) ?: entry
+                                            }
+                                        }
+                                    },
                             )
                             Text(
                                 text = "删除",
