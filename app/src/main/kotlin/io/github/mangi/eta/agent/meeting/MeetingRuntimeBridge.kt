@@ -5,6 +5,7 @@ import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.MeetingRoom
 import io.github.mangi.eta.data.model.MeetingSeat
+import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.MeetingTemplateCatalog
 import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.repository.ProviderRepository
@@ -32,12 +33,16 @@ internal object MeetingRuntimeBridge {
         room?.members?.firstOrNull { it.role == role }
             ?: room?.host?.takeIf { it.role == role }
 
-    /** 用房间席位里指定的模型构建配置；没指定返回 null（交给专家档位兜底）。 */
+    /** 用房间席位里指定的模型构建配置；没指定返回 null（跟随当前会话模型）。 */
     fun configForSeat(context: Context, seat: MeetingSeat?): AgentModelClient.ModelConfig? {
         val modelId = seat?.modelId?.trim().orEmpty()
         if (modelId.isEmpty()) return null
         val pair = runCatching { runBlocking { ProviderRepository.allProviders().enabledModel(modelId) } }
             .getOrNull() ?: return null
+        // 配了但供应商没 Key / 已停用：直接报错，不要带着无效配置去跑一把拿到 401。
+        if (pair.provider.apiKey.isBlank() && !ProviderAuthModes.isOAuth(pair.provider.authMode)) {
+            throw IllegalStateException("席位模型「$modelId」所属供应商「${pair.provider.name}」没配 Key")
+        }
         return runCatching { RuntimeConfigRepository.buildRuntimeConfig(pair.provider, pair.model) }.getOrNull()
     }
 

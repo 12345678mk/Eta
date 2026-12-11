@@ -1,7 +1,15 @@
 package io.github.mangi.eta.ui.screens.meeting
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,33 +18,43 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.agent.expert.ExpertCatalog
 import io.github.mangi.eta.agent.meeting.MeetingRoomStore
-import io.github.mangi.eta.data.model.MeetingBudget
 import io.github.mangi.eta.data.model.MeetingRoom
 import io.github.mangi.eta.data.model.MeetingSeat
 import io.github.mangi.eta.data.model.MeetingTemplateCatalog
-import io.github.mangi.eta.data.model.SeatParams
 import io.github.mangi.eta.ui.components.FooterHint
 import io.github.mangi.eta.ui.components.ScaffoldPage
+import io.github.mangi.eta.ui.components.TopLayer
+import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 会议室配置：流程、主持人、成员（逐个配模型与参数）、增员策略、预算。
  *
- * 每一张席位卡右侧都有「⚙ 参数」，点开就地编辑八项参数，不用来回跳页。
+ * 布局改成「成员行」：一行一个席位，左边名字 + id 副标题，右边当前模型 + 展开箭头。
+ * 模型用下拉直接选，没配 Key / 已停用的模型标灰且点不动。
+ * 参数（八项）走底部抽屉，不用来回跳页。
  */
 @Composable
 internal fun MeetingRoomEditScreen(
@@ -48,11 +66,11 @@ internal fun MeetingRoomEditScreen(
     val scope = rememberCoroutineScope()
     var room by remember { mutableStateOf<MeetingRoom?>(null) }
     var loaded by remember { mutableStateOf(false) }
-    var editingSeat by remember { mutableStateOf<String?>(null) }
-    var models by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var models by remember { mutableStateOf<List<MeetingModelOption>>(emptyList()) }
     var experts by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var nameText by remember { mutableStateOf("") }
     var descText by remember { mutableStateOf("") }
+    var paramsSeat by remember { mutableStateOf<SeatRef?>(null) }
     val textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
 
     LaunchedEffect(roomId) {
@@ -63,16 +81,7 @@ internal fun MeetingRoomEditScreen(
             nameText = loadedRoom.name
             descText = loadedRoom.description
         }
-        models = withContext(Dispatchers.IO) {
-            runCatching {
-                io.github.mangi.eta.data.repository.ProviderRepository.allProviders()
-                    .filter { it.isEnabled }
-                    .flatMap { provider ->
-                        provider.models.filter { it.isEnabled }
-                            .map { it.id to (provider.name + " / " + it.displayName) }
-                    }
-            }.getOrDefault(emptyList())
-        }
+        models = MeetingModelOptions.load(context)
         experts = withContext(Dispatchers.IO) {
             runCatching { ExpertCatalog.listAll().map { it.id to it.displayName } }.getOrDefault(emptyList())
         }
@@ -87,7 +96,40 @@ internal fun MeetingRoomEditScreen(
         }
     }
 
-    ScaffoldPage(title = if (roomId == null) "新建会议室" else "会议室配置", onBack = onBack) {
+    ScaffoldPage(
+        title = if (roomId == null) "新建会议室" else "会议室配置",
+        onBack = onBack,
+        overlay = {
+            paramsSeat?.let { ref ->
+                val current = room ?: return@let
+                val seat = ref.resolve(current) ?: return@let
+                TopLayer {
+                    GlassBottomSheet(
+                        show = true,
+                        backdrop = currentGlassOverlayBackdrop(),
+                        title = "参数 · ${seat.role}",
+                        onDismissRequest = { paramsSeat = null },
+                    ) { innerPadding ->
+                        MeetingSeatParamsEditor(
+                            seat = seat,
+                            contentPadding = innerPadding,
+                            onChange = { changed ->
+                                update { room ->
+                                    when (ref) {
+                                        is SeatRef.Host -> room.copy(host = changed)
+                                        is SeatRef.Member -> room.copy(
+                                            members = room.members.toMutableList()
+                                                .also { list -> list[ref.index] = changed },
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) {
         if (roomId != null && !loaded) {
             item(key = "room_load") {
                 Text("载入中…", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
@@ -163,6 +205,30 @@ internal fun MeetingRoomEditScreen(
 
         room?.let { current ->
             item(key = "room_flow") { SmallTitle("流程：${MeetingTemplateCatalog.find(current.template)?.title ?: current.template}") }
+            item(key = "room_stages") {
+                Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    val stages = MeetingTemplateCatalog.find(current.template)?.stages.orEmpty()
+                    stages.forEachIndexed { index, stage ->
+                        BasicComponent(
+                            title = "${index + 1}. ${stage.title}（${stage.id}）",
+                            summary = buildString {
+                                append(if (stage.actor == "host") "主持人" else if (stage.actor == "members") "全体成员" else "审查角色")
+                                if (stage.inputs.isNotEmpty()) append(" · 依赖 ").append(stage.inputs.joinToString("、"))
+                                if (stage.verification) append(" · 需带证据验收")
+                            },
+                            enabled = false,
+                        )
+                    }
+                    if (stages.isEmpty()) {
+                        Text(
+                            "该流程模板没有阶段定义。",
+                            fontSize = 13.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
             item(key = "room_budget") {
                 Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     BasicComponent(
@@ -187,12 +253,13 @@ internal fun MeetingRoomEditScreen(
             item(key = "room_host_title") { SmallTitle("主持人") }
             item(key = "room_host") {
                 Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    SeatCard(
+                    SeatRow(
                         seat = current.host,
                         models = models,
-                        expanded = editingSeat == "host",
-                        onToggle = { editingSeat = if (editingSeat == "host") null else "host" },
-                        onChange = { seat -> update { it.copy(host = seat) } },
+                        onPickModel = { modelId ->
+                            update { it.copy(host = it.host.copy(modelId = modelId)) }
+                        },
+                        onOpenParams = { paramsSeat = SeatRef.Host },
                     )
                 }
             }
@@ -201,16 +268,18 @@ internal fun MeetingRoomEditScreen(
             current.members.forEachIndexed { index, seat ->
                 item(key = "room_member_$index") {
                     Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        SeatCard(
+                        SeatRow(
                             seat = seat,
                             models = models,
-                            expanded = editingSeat == "member-$index",
-                            onToggle = { editingSeat = if (editingSeat == "member-$index") null else "member-$index" },
-                            onChange = { changed ->
-                                update {
-                                    it.copy(members = it.members.toMutableList().also { list -> list[index] = changed })
+                            onPickModel = { modelId ->
+                                update { room ->
+                                    room.copy(
+                                        members = room.members.toMutableList()
+                                            .also { list -> list[index] = list[index].copy(modelId = modelId) },
+                                    )
                                 }
                             },
+                            onOpenParams = { paramsSeat = SeatRef.Member(index) },
                         )
                         BasicComponent(
                             title = "移除该成员",
@@ -243,157 +312,209 @@ internal fun MeetingRoomEditScreen(
         item(key = "room_footer") {
             FooterHint(
                 text = "会议室保存在 workspace/rooms/*.json；模型与参数只影响该席位，" +
-                    "未自定义的项跟随主持人或全局默认。",
+                    "未自定义的项跟随当前会话模型。标灰的模型是供应商没配 Key 或已停用，选了必然失败。",
             )
         }
     }
 }
 
-@Composable
-private fun SeatCard(
-    seat: MeetingSeat,
-    models: List<Pair<String, String>>,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onChange: (MeetingSeat) -> Unit,
-) {
-    val modelLabel = models.firstOrNull { it.first == seat.modelId }?.second ?: seat.modelId.ifBlank { "跟随全局" }
-    Column {
-        BasicComponent(
-            title = seat.role,
-            summary = "$modelLabel · 思考 ${seat.params.thinking} · 上下文 ${seat.params.contextWindow ?: "跟随"}",
-            onClick = onToggle,
-        )
-        if (expanded) {
-            MeetingSeatParamsEditor(
-                seat = seat,
-                models = models,
-                onChange = onChange,
-            )
-        }
+/** 席位引用：主持人 or 第 index 位成员。 */
+private sealed interface SeatRef {
+    data object Host : SeatRef
+    data class Member(val index: Int) : SeatRef
+
+    fun resolve(room: MeetingRoom): MeetingSeat? = when (this) {
+        is Host -> room.host
+        is Member -> room.members.getOrNull(index)
     }
 }
 
+/**
+ * 成员行：左边中文名 + id 副标题，右边当前模型 + 展开箭头。
+ * 模型区点一下弹出下拉，直接选真实模型；不可用的标灰。
+ */
 @Composable
-private fun MeetingSeatParamsEditor(
+private fun SeatRow(
     seat: MeetingSeat,
-    models: List<Pair<String, String>>,
-    onChange: (MeetingSeat) -> Unit,
+    models: List<MeetingModelOption>,
+    onPickModel: (String) -> Unit,
+    onOpenParams: () -> Unit,
 ) {
-    val textStyle = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface)
-    var modelIndex by remember(seat.modelId, models) {
-        mutableStateOf(models.indexOfFirst { it.first == seat.modelId }.coerceAtLeast(0))
+    var showModelPicker by remember { mutableStateOf(false) }
+    val option = models.firstOrNull { it.modelId == seat.modelId }
+    val modelText = when {
+        seat.modelId.isBlank() -> "跟随当前会话模型"
+        option != null -> "${option.providerName} / ${option.label}"
+        else -> "${seat.modelId}（不可用）"
     }
+    val unusable = seat.modelId.isNotBlank() && option?.usable == false
+
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        // 模型选择
-        Text("模型", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        models.take(6).forEachIndexed { index, (_, label) ->
-            if (index == modelIndex) {
-                BasicComponent(
-                    title = "✓ $label",
-                    summary = "当前模型",
-                    onClick = {
-                        onChange(seat.copy(modelId = models[index].first))
-                        modelIndex = index
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = seat.role,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = seat.role,
+                    fontSize = 11.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable { showModelPicker = true }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = modelText,
+                    fontSize = 13.sp,
+                    color = if (unusable) {
+                        MiuixTheme.colorScheme.error
+                    } else {
+                        MiuixTheme.colorScheme.primary
                     },
                 )
-            } else {
-                BasicComponent(
-                    title = label,
-                    onClick = {
-                        onChange(seat.copy(modelId = models[index].first))
-                        modelIndex = index
-                    },
+                Icon(
+                    imageVector = MiuixIcons.Glass.ChevronForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
             }
         }
-
-        // 思考档位
-        Text("思考档位", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        listOf("off", "low", "medium", "high").forEach { level ->
-            BasicComponent(
-                title = "${if (seat.params.thinking == level) "✓ " else ""}$level",
-                onClick = { onChange(seat.copy(params = seat.params.copy(thinking = level))) },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .clickable { onOpenParams() }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "参数：思考 ${seat.params.thinking} · 上下文 ${seat.params.contextWindow ?: "跟随"} · " +
+                    "工具 ${if (seat.params.tools.isEmpty()) "跟随" else seat.params.tools.size.toString() + " 个"}",
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "编辑",
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.primary,
             )
         }
 
-        // 上下文窗口
-        var contextText by remember(seat.params.contextWindow) {
-            mutableStateOf(seat.params.contextWindow?.toString().orEmpty())
-        }
-        BasicTextField(
-            value = contextText,
-            onValueChange = { raw ->
-                contextText = raw.filter { it.isDigit() }.take(7)
-                onChange(seat.copy(params = seat.params.copy(contextWindow = contextText.toIntOrNull())))
-            },
-            modifier = Modifier.padding(vertical = 4.dp),
-            textStyle = textStyle,
-            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-            decorationBox = { inner ->
-                if (contextText.isBlank()) {
-                    Text("上下文窗口（留空=跟随）", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                }
-                inner()
-            },
-        )
-
-        // 人设
-        var promptText by remember(seat.params.systemPrompt) { mutableStateOf(seat.params.systemPrompt) }
-        BasicTextField(
-            value = promptText,
-            onValueChange = { raw ->
-                promptText = raw.take(2_000)
-                onChange(seat.copy(params = seat.params.copy(systemPrompt = promptText)))
-            },
-            modifier = Modifier.padding(vertical = 4.dp),
-            textStyle = textStyle,
-            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-            decorationBox = { inner ->
-                if (promptText.isBlank()) {
-                    Text("人设 / 系统提示（留空=跟随）", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                }
-                inner()
-            },
-        )
-
-        // 工具白名单
-        Text("工具白名单（留空=跟随）", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        listOf("read_file", "list_directory", "grep_files", "glob_files", "write_file", "edit_file", "terminal", "web_search").forEach { tool ->
-            val selected = tool in seat.params.tools
-            BasicComponent(
-                title = "${if (selected) "✓ " else ""}$tool",
-                onClick = {
-                    val next = if (selected) seat.params.tools - tool else seat.params.tools + tool
-                    onChange(seat.copy(params = seat.params.copy(tools = next)))
+        if (showModelPicker) {
+            ModelPickerSheet(
+                seat = seat,
+                models = models,
+                onDismiss = { showModelPicker = false },
+                onPick = { modelId ->
+                    showModelPicker = false
+                    onPickModel(modelId)
                 },
             )
         }
+    }
+}
 
-        // 额外请求参数
-        var extraText by remember(seat.params.extraBody) { mutableStateOf(seat.params.extraBody) }
-        BasicTextField(
-            value = extraText,
-            onValueChange = { raw ->
-                extraText = raw.take(1_000)
-                onChange(seat.copy(params = seat.params.copy(extraBody = extraText)))
-            },
-            modifier = Modifier.padding(vertical = 4.dp),
-            textStyle = textStyle,
-            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-            decorationBox = { inner ->
-                if (extraText.isBlank()) {
-                    Text("额外请求参数 JSON，如 {\"temperature\":0.2}", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+/** 模型下拉：跟随当前会话模型 + 全部模型；不可用的标灰点不动。 */
+@Composable
+private fun ModelPickerSheet(
+    seat: MeetingSeat,
+    models: List<MeetingModelOption>,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    TopLayer {
+        GlassBottomSheet(
+            show = true,
+            backdrop = currentGlassOverlayBackdrop(),
+            progressiveBlur = false,
+            title = "选择模型 · ${seat.role}",
+            onDismissRequest = onDismiss,
+        ) { innerPadding ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(innerPadding),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ModelPickerRow(
+                    title = "跟随当前会话模型",
+                    subtitle = "不指定模型，全部成员用同一个模型",
+                    usable = true,
+                    selected = seat.modelId.isBlank(),
+                    onClick = { onPick("") },
+                )
+                models.forEach { option ->
+                    ModelPickerRow(
+                        title = option.label,
+                        subtitle = if (option.usable) {
+                            option.providerName
+                        } else {
+                            "${option.providerName} · ${option.unusableReason}"
+                        },
+                        usable = option.usable,
+                        selected = seat.modelId == option.modelId,
+                        onClick = { onPick(option.modelId) },
+                    )
                 }
-                inner()
-            },
-        )
+                if (models.isEmpty()) {
+                    Text(
+                        text = "没有可用模型。先去「模型供应商」添加供应商并配好 Key。",
+                        fontSize = 13.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    }
+}
 
-        BasicComponent(
-            title = if (seat.params.inherit) "当前：跟随上级（点一下改为自定义）" else "当前：自定义（点一下改为跟随）",
-            onClick = {
-                onChange(seat.copy(params = seat.params.copy(inherit = !seat.params.inherit)))
-            },
-        )
+@Composable
+private fun ModelPickerRow(
+    title: String,
+    subtitle: String,
+    usable: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val contentAlpha = if (usable) 1f else 0.38f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(
+                if (selected) {
+                    MiuixTheme.colorScheme.primary.copy(alpha = 0.10f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .then(if (usable) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = if (selected) "✓ $title" else title,
+                fontSize = 14.sp,
+                color = MiuixTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = contentAlpha),
+            )
+        }
     }
 }

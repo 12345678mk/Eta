@@ -207,18 +207,19 @@ internal class SubagentExecutor(
 
         val childToolExecutor = AgentModelClient.ToolExecutor { subCall ->
             childController.throwIfCancelled()
-            val scopeViolation = writePathOf(subCall)?.let { path ->
-                // 旧的项目级写入归属 + 新的会议室席位写入归属，两条都要看。
-                TeamStageStore.scopeViolation(conversationKey, profile.name, path)
-                    ?: if (seatScopes.isNotEmpty() &&
-                        !MeetingScopeRegistry.allows(conversationKey, stageKey, profile.name, path)
-                    ) {
-                        "写入归属校验：$path 不在本成员声明的写入范围（${seatScopes.joinToString("、")}）内，" +
-                            "请只写自己负责的目录。"
-                    } else {
-                        null
-                    }
-            }
+            val scopeViolation = (listOfNotNull(writePathOf(subCall)) + terminalWritePaths(subCall))
+                .firstNotNullOfOrNull { path ->
+                    // 旧的项目级写入归属 + 新的会议室席位写入归属，两条都要看。
+                    TeamStageStore.scopeViolation(conversationKey, profile.name, path)
+                        ?: if (seatScopes.isNotEmpty() &&
+                            !MeetingScopeRegistry.allows(conversationKey, stageKey, profile.name, path)
+                        ) {
+                            "写入归属校验：$path 不在本成员声明的写入范围（${seatScopes.joinToString("、")}）内，" +
+                                "请只写自己负责的目录。"
+                        } else {
+                            null
+                        }
+                }
             when {
                 !profile.isToolAllowed(subCall.name) -> AgentModelClient.ToolResult(
                     content = JSONObject()
@@ -508,6 +509,51 @@ internal class SubagentExecutor(
         val args = runCatching { JSONObject(call.argumentsJson) }.getOrNull() ?: return null
         return args.optString("path").takeIf { it.isNotEmpty() }
             ?: args.optString("file_path").takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * 终端里的写文件路径。
+     *
+     * 写入归属不能只管 write_file / edit_file——成员也能用终端 `cat > x`、`tee x`、
+     * `cp a b`、`sed -i` 绕过去。这里把命令里出现的写入目标抽出来，一并纳入范围校验。
+     */
+    private fun terminalWritePaths(call: AgentModelClient.ToolCall): List<String> {
+        if (call.name != "terminal") return emptyList()
+        val args = runCatching { JSONObject(call.argumentsJson) }.getOrNull() ?: return emptyList()
+        val command = args.optString("command").trim()
+        if (command.isEmpty()) return emptyList()
+        val paths = LinkedHashSet<String>()
+        // 重定向写入：> >> 1> 2>
+        REDIRECT_REGEX.findAll(command).forEach { match ->
+            val target = match.groupValues.getOrNull(1)?.trim()?.trim('"').trim('\'')
+            if (!target.isNullOrEmpty() && target != "/dev/null" && !target.startsWith("&")) {
+                paths += target
+            }
+        }
+        // 明确会写文件的命令：tee / cp / mv / install / sed -i / rsync / dd
+        WRITE_COMMAND_REGEX.findAll(command).forEach { match ->
+            val cmd = match.groupValues.getOrNull(1).orEmpty()
+            val tail = match.groupValues.getOrNull(2).orEmpty()
+            val candidates = tail.split(Regex("[\\s;|&]+"))
+                .filter { it.isNotEmpty() && !it.startsWith("-") }
+                .filter { !it.startsWith("/dev/") }
+            if (candidates.isEmpty()) return@forEach
+            when (cmd) {
+                // cp a b → 目标是最后一个；mv a b → 同理
+                "cp", "mv", "install", "ln", "rsync" -> paths += candidates.last()
+                // tee a b → 全部都是写入目标
+                "tee" -> paths += candidates
+                // sed -i … file → 文件在最后
+                "sed" -> if (tail.contains("-i")) paths += candidates.last()
+                // dd of=file
+                "dd" -> tail.split(Regex("[\\s]+"))
+                    .filter { it.startsWith("of=") }
+                    .forEach { paths += it.removePrefix("of=") }
+                // mkdir / touch / rm → 目标本身也在写范围内
+                "mkdir", "touch", "rm" -> paths += candidates.last()
+            }
+        }
+        return paths.filter { it.isNotEmpty() }
     }
 
     private fun errorResult(code: String, message: String): AgentModelClient.ToolResult =
@@ -801,5 +847,12 @@ internal class SubagentExecutor(
 
         /** 需要校验写入归属的文件工具。 */
         private val WRITE_TOOL_NAMES = setOf("write_file", "edit_file")
+
+        /** 终端重定向写入：> >> 1> 2>。 */
+        private val REDIRECT_REGEX = Regex("""(?:^|\s)(?:\d?>>?|&>>?)\s*([^\s;|&>]+)""")
+
+        /** 终端里会写文件的命令：cp mv install ln rsync tee sed dd mkdir touch rm。 */
+        private val WRITE_COMMAND_REGEX =
+            Regex("""(?:^|[;|&\s])(cp|mv|install|ln|rsync|tee|sed|dd|mkdir|touch|rm)\s+([^\n;|&]+)""")
     }
 }
