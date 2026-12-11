@@ -4,119 +4,148 @@
  "mirrors": [
   {
    "name": "ghproxy.net",
-   "prefix": "https://ghproxy.net/{raw}"
+   "prefix": "https://ghproxy.net/{raw}",
+   "probe": "https://ghproxy.net/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh-proxy.com",
-   "prefix": "https://gh-proxy.com/{raw}"
+   "prefix": "https://gh-proxy.com/{raw}",
+   "probe": "https://gh-proxy.com/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghfast.top",
-   "prefix": "https://ghfast.top/{raw}"
+   "prefix": "https://ghfast.top/{raw}",
+   "probe": "https://ghfast.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.cc",
-   "prefix": "https://ghproxy.cc/{raw}"
+   "prefix": "https://ghproxy.cc/{raw}",
+   "probe": "https://ghproxy.cc/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.cn",
-   "prefix": "https://ghproxy.cn/{raw}"
+   "prefix": "https://ghproxy.cn/{raw}",
+   "probe": "https://ghproxy.cn/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh.llkk.cc",
-   "prefix": "https://gh.llkk.cc/{raw}"
+   "prefix": "https://gh.llkk.cc/{raw}",
+   "probe": "https://gh.llkk.cc/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.home",
-   "prefix": "https://ghproxy.home/{raw}"
+   "prefix": "https://ghproxy.home/{raw}",
+   "probe": "https://ghproxy.home/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh.ddlc.top",
-   "prefix": "https://gh.ddlc.top/{raw}"
+   "prefix": "https://gh.ddlc.top/{raw}",
+   "probe": "https://gh.ddlc.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gitproxy.click",
-   "prefix": "https://gitproxy.click/{raw}"
+   "prefix": "https://gitproxy.click/{raw}",
+   "probe": "https://gitproxy.click/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "hub.gitmirror.com",
-   "prefix": "https://hub.gitmirror.com/{raw}"
+   "prefix": "https://hub.gitmirror.com/{raw}",
+   "probe": "https://hub.gitmirror.com/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "github.moeyy.xyz",
-   "prefix": "https://github.moeyy.xyz/{raw}"
+   "prefix": "https://github.moeyy.xyz/{raw}",
+   "probe": "https://github.moeyy.xyz/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.imciel.com",
-   "prefix": "https://ghproxy.imciel.com/{raw}"
+   "prefix": "https://ghproxy.imciel.com/{raw}",
+   "probe": "https://ghproxy.imciel.com/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "wproxy.org",
-   "prefix": "https://wproxy.org/{raw}"
+   "prefix": "https://wproxy.org/{raw}",
+   "probe": "https://wproxy.org/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.19940731.xyz",
-   "prefix": "https://ghproxy.19940731.xyz/{raw}"
+   "prefix": "https://ghproxy.19940731.xyz/{raw}",
+   "probe": "https://ghproxy.19940731.xyz/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghp.ci",
-   "prefix": "https://ghp.ci/{raw}"
+   "prefix": "https://ghp.ci/{raw}",
+   "probe": "https://ghp.ci/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "github.tbedu.top",
-   "prefix": "https://github.tbedu.top/{raw}"
+   "prefix": "https://github.tbedu.top/{raw}",
+   "probe": "https://github.tbedu.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh.api.99988866.xyz",
-   "prefix": "https://gh.api.99988866.xyz/{raw}"
+   "prefix": "https://gh.api.99988866.xyz/{raw}",
+   "probe": "https://gh.api.99988866.xyz/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.home.local",
-   "prefix": "https://ghproxy.home/{raw}"
+   "prefix": "https://ghproxy.home/{raw}",
+   "probe": "https://ghproxy.home/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "github.site",
-   "prefix": "https://github.site/{raw}"
+   "prefix": "https://github.site/{raw}",
+   "probe": "https://github.site/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.link",
-   "prefix": "https://ghproxy.link/{raw}"
+   "prefix": "https://ghproxy.link/{raw}",
+   "probe": "https://ghproxy.link/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh-proxy.ygxz.in",
-   "prefix": "https://gh-proxy.ygxz.in/{raw}"
+   "prefix": "https://gh-proxy.ygxz.in/{raw}",
+   "probe": "https://gh-proxy.ygxz.in/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.cfd",
-   "prefix": "https://ghproxy.cfd/{raw}"
+   "prefix": "https://ghproxy.cfd/{raw}",
+   "probe": "https://ghproxy.cfd/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.zenopin.top",
-   "prefix": "https://ghproxy.zenopin.top/{raw}"
+   "prefix": "https://ghproxy.zenopin.top/{raw}",
+   "probe": "https://ghproxy.zenopin.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.cyl0828.top",
-   "prefix": "https://ghproxy.cyl0828.top/{raw}"
+   "prefix": "https://ghproxy.cyl0828.top/{raw}",
+   "probe": "https://ghproxy.cyl0828.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh-proxy.luckly.workers.dev",
-   "prefix": "https://gh-proxy.luckly.workers.dev/{raw}"
+   "prefix": "https://gh-proxy.luckly.workers.dev/{raw}",
+   "probe": "https://gh-proxy.luckly.workers.dev/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.abskoop.workers.dev",
-   "prefix": "https://ghproxy.abskoop.workers.dev/{raw}"
+   "prefix": "https://ghproxy.abskoop.workers.dev/{raw}",
+   "probe": "https://ghproxy.abskoop.workers.dev/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghfast.link",
-   "prefix": "https://ghfast.link/{raw}"
+   "prefix": "https://ghfast.link/{raw}",
+   "probe": "https://ghfast.link/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "gh-proxy.cn",
-   "prefix": "https://gh-proxy.cn/{raw}"
+   "prefix": "https://gh-proxy.cn/{raw}",
+   "probe": "https://gh-proxy.cn/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   },
   {
    "name": "ghproxy.top",
-   "prefix": "https://ghproxy.top/{raw}"
+   "prefix": "https://ghproxy.top/{raw}",
+   "probe": "https://ghproxy.top/https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
   }
  ],
  "sources": [
@@ -133,6 +162,7 @@
    "urls": [
     "https://github.com/{owner}/{repo}/releases/download/{tag}/{file}"
    ],
+   "probe": "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip",
    "raw": "https://github.com/{owner}/{repo}/releases/download/{tag}/{file}",
    "priority": 10
   },
@@ -149,6 +179,7 @@
    "urls": [
     "https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz"
    ],
+   "probe": "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip",
    "raw": "https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz",
    "priority": 11
   },
@@ -163,6 +194,7 @@
    "urls": [
     "https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}"
    ],
+   "probe": "https://raw.githubusercontent.com/octocat/Hello-World/master/README",
    "raw": "https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}",
    "priority": 12
   },
@@ -176,6 +208,7 @@
    "urls": [
     "https://pypi.tuna.tsinghua.edu.cn/simple/{name}/"
    ],
+   "probe": "https://pypi.tuna.tsinghua.edu.cn/simple/requests/",
    "priority": 20
   },
   {
@@ -188,6 +221,7 @@
    "urls": [
     "https://mirrors.aliyun.com/pypi/simple/{name}/"
    ],
+   "probe": "https://mirrors.aliyun.com/pypi/simple/requests/",
    "priority": 20
   },
   {
@@ -200,6 +234,7 @@
    "urls": [
     "https://pypi.mirrors.ustc.edu.cn/simple/{name}/"
    ],
+   "probe": "https://pypi.mirrors.ustc.edu.cn/simple/requests/",
    "priority": 20
   },
   {
@@ -212,6 +247,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/repository/pypi/simple/{name}/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/repository/pypi/simple/requests/",
    "priority": 20
   },
   {
@@ -224,6 +260,7 @@
    "urls": [
     "https://mirror.nju.edu.cn/pypi/web/simple/{name}/"
    ],
+   "probe": "https://mirror.nju.edu.cn/pypi/web/simple/requests/",
    "priority": 20
   },
   {
@@ -236,6 +273,7 @@
    "urls": [
     "https://mirrors.bfsu.edu.cn/pypi/web/simple/{name}/"
    ],
+   "probe": "https://mirrors.bfsu.edu.cn/pypi/web/simple/requests/",
    "priority": 20
   },
   {
@@ -248,6 +286,7 @@
    "urls": [
     "https://mirror.sjtu.edu.cn/pypi/web/simple/{name}/"
    ],
+   "probe": "https://mirror.sjtu.edu.cn/pypi/web/simple/requests/",
    "priority": 20
   },
   {
@@ -260,6 +299,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/pypi/simple/{name}/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/pypi/simple/requests/",
    "priority": 20
   },
   {
@@ -272,6 +312,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/pypi/web/simple/{name}/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/pypi/web/simple/requests/",
    "priority": 20
   },
   {
@@ -284,6 +325,7 @@
    "urls": [
     "https://pypi.org/simple/{name}/"
    ],
+   "probe": "https://pypi.org/simple/requests/",
    "priority": 20
   },
   {
@@ -296,6 +338,7 @@
    "urls": [
     "https://registry.npmmirror.com/{name}/"
    ],
+   "probe": "https://registry.npmmirror.com/react/",
    "priority": 20
   },
   {
@@ -308,6 +351,7 @@
    "urls": [
     "https://npmreg.proxy.ustclug.org/{name}/"
    ],
+   "probe": "https://npmreg.proxy.ustclug.org/react/",
    "priority": 20
   },
   {
@@ -320,6 +364,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/repository/npm/{name}/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/repository/npm/react/",
    "priority": 20
   },
   {
@@ -332,6 +377,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/npm/{name}/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/npm/react/",
    "priority": 20
   },
   {
@@ -344,6 +390,7 @@
    "urls": [
     "https://registry.npmjs.org/{name}/"
    ],
+   "probe": "https://registry.npmjs.org/react/",
    "priority": 20
   },
   {
@@ -356,6 +403,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/public/"
    ],
+   "probe": "https://maven.aliyun.com/repository/public/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -368,6 +416,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/central/"
    ],
+   "probe": "https://maven.aliyun.com/repository/central/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -380,6 +429,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/google/"
    ],
+   "probe": "https://maven.aliyun.com/repository/google/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -392,6 +442,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/gradle-plugin/"
    ],
+   "probe": "https://maven.aliyun.com/repository/gradle-plugin/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -404,6 +455,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/spring/"
    ],
+   "probe": "https://maven.aliyun.com/repository/spring/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -416,6 +468,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/jcenter/"
    ],
+   "probe": "https://maven.aliyun.com/repository/jcenter/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -428,6 +481,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -440,6 +494,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/repository/maven/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/repository/maven/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -452,6 +507,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/maven/maven2/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/maven/maven2/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -464,6 +520,7 @@
    "urls": [
     "https://repo1.maven.org/maven2/"
    ],
+   "probe": "https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   },
   {
@@ -476,6 +533,7 @@
    "urls": [
     "https://services.gradle.org/distributions/"
    ],
+   "probe": "https://services.gradle.org/distributions/gradle-8.12-bin.zip",
    "priority": 20
   },
   {
@@ -488,6 +546,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/gradle/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/gradle/gradle-8.12-bin.zip",
    "priority": 20
   },
   {
@@ -500,6 +559,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/gradle/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/gradle/gradle-8.12-bin.zip",
    "priority": 20
   },
   {
@@ -512,6 +572,7 @@
    "urls": [
     "https://maven.aliyun.com/repository/gradle-plugin/"
    ],
+   "probe": "https://maven.aliyun.com/repository/gradle-plugin/gradle-8.12-bin.zip",
    "priority": 20
   },
   {
@@ -524,6 +585,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/debian/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -536,6 +598,7 @@
    "urls": [
     "https://mirrors.aliyun.com/debian/"
    ],
+   "probe": "https://mirrors.aliyun.com/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -548,6 +611,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/debian/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -560,6 +624,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/debian/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -572,6 +637,7 @@
    "urls": [
     "https://mirror.sjtu.edu.cn/debian/"
    ],
+   "probe": "https://mirror.sjtu.edu.cn/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -584,6 +650,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/debian/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -596,6 +663,7 @@
    "urls": [
     "https://mirror.nju.edu.cn/debian/"
    ],
+   "probe": "https://mirror.nju.edu.cn/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -608,6 +676,7 @@
    "urls": [
     "https://mirrors.bfsu.edu.cn/debian/"
    ],
+   "probe": "https://mirrors.bfsu.edu.cn/debian/dists/stable/Release",
    "priority": 20
   },
   {
@@ -620,6 +689,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/ubuntu/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -632,6 +702,7 @@
    "urls": [
     "https://mirrors.aliyun.com/ubuntu/"
    ],
+   "probe": "https://mirrors.aliyun.com/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -644,6 +715,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/ubuntu/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -656,6 +728,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/ubuntu/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -668,6 +741,7 @@
    "urls": [
     "https://mirror.sjtu.edu.cn/ubuntu/"
    ],
+   "probe": "https://mirror.sjtu.edu.cn/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -680,6 +754,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/ubuntu/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/ubuntu/dists/jammy/Release",
    "priority": 20
   },
   {
@@ -692,6 +767,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/alpine/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/alpine/latest-stable/main/x86_64/APKINDEX.tar.gz",
    "priority": 20
   },
   {
@@ -704,6 +780,7 @@
    "urls": [
     "https://mirrors.aliyun.com/alpine/"
    ],
+   "probe": "https://mirrors.aliyun.com/alpine/latest-stable/main/x86_64/APKINDEX.tar.gz",
    "priority": 20
   },
   {
@@ -716,6 +793,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/alpine/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/alpine/latest-stable/main/x86_64/APKINDEX.tar.gz",
    "priority": 20
   },
   {
@@ -728,6 +806,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/alpine/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/alpine/latest-stable/main/x86_64/APKINDEX.tar.gz",
    "priority": 20
   },
   {
@@ -740,6 +819,7 @@
    "urls": [
     "https://goproxy.cn/"
    ],
+   "probe": "https://goproxy.cn/github.com/@v/list",
    "priority": 20
   },
   {
@@ -752,6 +832,7 @@
    "urls": [
     "https://goproxy.io/"
    ],
+   "probe": "https://goproxy.io/github.com/@v/list",
    "priority": 20
   },
   {
@@ -764,6 +845,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/go/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/go/github.com/@v/list",
    "priority": 20
   },
   {
@@ -776,6 +858,7 @@
    "urls": [
     "https://mirrors.aliyun.com/goproxy/"
    ],
+   "probe": "https://mirrors.aliyun.com/goproxy/github.com/@v/list",
    "priority": 20
   },
   {
@@ -788,6 +871,7 @@
    "urls": [
     "https://rsproxy.cn/"
    ],
+   "probe": "https://rsproxy.cn/config.json",
    "priority": 20
   },
   {
@@ -800,6 +884,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/crates.io-index/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/crates.io-index/config.json",
    "priority": 20
   },
   {
@@ -812,6 +897,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/config.json",
    "priority": 20
   },
   {
@@ -824,6 +910,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/anaconda/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/anaconda/repodata.json",
    "priority": 20
   },
   {
@@ -836,6 +923,7 @@
    "urls": [
     "https://mirrors.aliyun.com/anaconda/"
    ],
+   "probe": "https://mirrors.aliyun.com/anaconda/repodata.json",
    "priority": 20
   },
   {
@@ -848,6 +936,7 @@
    "urls": [
     "https://repo.anaconda.com/"
    ],
+   "probe": "https://repo.anaconda.com/repodata.json",
    "priority": 20
   },
   {
@@ -860,6 +949,7 @@
    "urls": [
     "https://docker.m.daocloud.io/"
    ],
+   "probe": "https://docker.m.daocloud.io/v2/",
    "priority": 20
   },
   {
@@ -872,6 +962,7 @@
    "urls": [
     "https://docker.1panel.live/"
    ],
+   "probe": "https://docker.1panel.live/v2/",
    "priority": 20
   },
   {
@@ -884,6 +975,7 @@
    "urls": [
     "https://mirror.ccs.tencentyun.com/"
    ],
+   "probe": "https://mirror.ccs.tencentyun.com/v2/",
    "priority": 20
   },
   {
@@ -896,6 +988,7 @@
    "urls": [
     "https://hub-mirror.c.163.com/"
    ],
+   "probe": "https://hub-mirror.c.163.com/v2/",
    "priority": 20
   },
   {
@@ -908,6 +1001,7 @@
    "urls": [
     "https://mirrors.aliyun.com/composer/"
    ],
+   "probe": "https://mirrors.aliyun.com/composer/packages.json",
    "priority": 20
   },
   {
@@ -920,6 +1014,7 @@
    "urls": [
     "https://repo.packagist.org/"
    ],
+   "probe": "https://repo.packagist.org/packages.json",
    "priority": 20
   },
   {
@@ -932,6 +1027,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/rubygems/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/rubygems/specs.4.8.gz",
    "priority": 20
   },
   {
@@ -944,6 +1040,7 @@
    "urls": [
     "https://mirrors.aliyun.com/rubygems/"
    ],
+   "probe": "https://mirrors.aliyun.com/rubygems/specs.4.8.gz",
    "priority": 20
   },
   {
@@ -956,6 +1053,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/homebrew/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/homebrew/api/formula.json",
    "priority": 20
   },
   {
@@ -968,6 +1066,7 @@
    "urls": [
     "https://mirrors.ustc.edu.cn/homebrew-bottles/"
    ],
+   "probe": "https://mirrors.ustc.edu.cn/homebrew-bottles/api/formula.json",
    "priority": 20
   },
   {
@@ -980,6 +1079,7 @@
    "urls": [
     "https://npmmirror.com/mirrors/node/"
    ],
+   "probe": "https://npmmirror.com/mirrors/node/latest-v20.x/",
    "priority": 20
   },
   {
@@ -992,6 +1092,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/nodejs/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/nodejs/latest-v20.x/",
    "priority": 20
   },
   {
@@ -1004,6 +1105,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/latest-v20.x/",
    "priority": 20
   },
   {
@@ -1016,6 +1118,7 @@
    "urls": [
     "https://npmmirror.com/mirrors/python/"
    ],
+   "probe": "https://npmmirror.com/mirrors/python/3.12.0/",
    "priority": 20
   },
   {
@@ -1028,6 +1131,7 @@
    "urls": [
     "https://mirrors.huaweicloud.com/python/"
    ],
+   "probe": "https://mirrors.huaweicloud.com/python/3.12.0/",
    "priority": 20
   },
   {
@@ -1040,6 +1144,7 @@
    "urls": [
     "https://npmmirror.com/mirrors/electron/"
    ],
+   "probe": "https://npmmirror.com/mirrors/electron/latest-linux-x64.zip",
    "priority": 20
   },
   {
@@ -1052,6 +1157,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/flutter/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/flutter/releases_linux.json",
    "priority": 20
   },
   {
@@ -1064,6 +1170,7 @@
    "urls": [
     "https://storage.flutter-io.cn/"
    ],
+   "probe": "https://storage.flutter-io.cn/releases_linux.json",
    "priority": 20
   },
   {
@@ -1076,6 +1183,7 @@
    "urls": [
     "https://mirrors.cloud.tencent.com/AndroidSDK/"
    ],
+   "probe": "https://mirrors.cloud.tencent.com/AndroidSDK/repository2-1.xml",
    "priority": 20
   },
   {
@@ -1088,6 +1196,7 @@
    "urls": [
     "https://mirrors.aliyun.com/android.googlesource.com/"
    ],
+   "probe": "https://mirrors.aliyun.com/android.googlesource.com/repository2-1.xml",
    "priority": 20
   },
   {
@@ -1100,6 +1209,7 @@
    "urls": [
     "https://dl.google.com/android/repository/"
    ],
+   "probe": "https://dl.google.com/android/repository/repository2-1.xml",
    "priority": 20
   },
   {
@@ -1112,6 +1222,7 @@
    "urls": [
     "https://dl.google.com/android/repository/android-ndk-r27-windows.zip"
    ],
+   "probe": "https://dl.google.com/android/repository/android-ndk-r27-windows.zip",
    "priority": 20
   },
   {
@@ -1124,6 +1235,7 @@
    "urls": [
     "https://dl.google.com/dl/android/maven2/"
    ],
+   "probe": "https://dl.google.com/dl/android/maven2/junit/junit/4.13.2/junit-4.13.2.pom",
    "priority": 20
   }
  ],
@@ -1141,6 +1253,7 @@
     "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse",
     "https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse"
    ],
+   "probe": "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse",
    "priority": 30
   },
   {
@@ -1156,6 +1269,7 @@
     "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse",
     "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse"
    ],
+   "probe": "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse",
    "priority": 30
   },
   {
@@ -1170,6 +1284,7 @@
    "urls": [
     "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
    ],
+   "probe": "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse",
    "priority": 30
   },
   {
@@ -1182,6 +1297,7 @@
    "urls": [
     "https://services.gradle.org/distributions/gradle-8.12-bin.zip"
    ],
+   "probe": "https://services.gradle.org/distributions/gradle-8.12-bin.zip",
    "priority": 30
   },
   {
@@ -1194,6 +1310,7 @@
    "urls": [
     "https://services.gradle.org/distributions/gradle-8.12-all.zip"
    ],
+   "probe": "https://services.gradle.org/distributions/gradle-8.12-all.zip",
    "priority": 30
   },
   {
@@ -1208,6 +1325,7 @@
     "https://dl.google.com/android/repository/platform-tools-latest-linux.zip",
     "https://dl.google.com/android/repository/platform-tools-latest-windows.zip"
    ],
+   "probe": "https://dl.google.com/android/repository/platform-tools-latest-linux.zip",
    "priority": 30
   },
   {
@@ -1221,6 +1339,7 @@
    "urls": [
     "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
    ],
+   "probe": "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip",
    "priority": 30
   },
   {
@@ -1233,6 +1352,7 @@
    "urls": [
     "https://dl.google.com/android/repository/android-ndk-r27-windows.zip"
    ],
+   "probe": "https://dl.google.com/android/repository/android-ndk-r27-windows.zip",
    "priority": 30
   },
   {
@@ -1247,6 +1367,7 @@
     "https://dl.google.com/android/repository/build-tools_r35-linux.zip",
     "https://dl.google.com/android/repository/build-tools_r35-windows.zip"
    ],
+   "probe": "https://dl.google.com/android/repository/build-tools_r35-linux.zip",
    "priority": 30
   },
   {
@@ -1260,6 +1381,7 @@
    "urls": [
     "https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.2.zip"
    ],
+   "probe": "https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.2.zip",
    "priority": 30
   },
   {
@@ -1272,6 +1394,7 @@
    "urls": [
     "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
    ],
+   "probe": "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar",
    "priority": 30
   },
   {
@@ -1286,6 +1409,7 @@
     "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip",
     "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-linux-amd64-v2.7.tar.gz"
    ],
+   "probe": "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip",
    "priority": 30
   },
   {
@@ -1299,6 +1423,7 @@
    "urls": [
     "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
    ],
+   "probe": "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
    "priority": 30
   },
   {
@@ -1312,6 +1437,7 @@
    "urls": [
     "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
    ],
+   "probe": "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
    "priority": 30
   },
   {
@@ -1325,6 +1451,7 @@
    "urls": [
     "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win64.zip"
    ],
+   "probe": "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win64.zip",
    "priority": 30
   },
   {
@@ -1338,6 +1465,7 @@
    "urls": [
     "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.8.5/npp.8.8.5.Installer.exe"
    ],
+   "probe": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.8.5/npp.8.8.5.Installer.exe",
    "priority": 30
   },
   {
@@ -1352,6 +1480,7 @@
     "https://update.code.visualstudio.com/latest/linux-deb-x64/stable",
     "https://update.code.visualstudio.com/latest/win32-x64-user/stable"
    ],
+   "probe": "https://update.code.visualstudio.com/latest/linux-deb-x64/stable",
    "priority": 30
   },
   {
@@ -1365,6 +1494,7 @@
    "urls": [
     "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.8.10/Obsidian-1.8.10.AppImage"
    ],
+   "probe": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.8.10/Obsidian-1.8.10.AppImage",
    "priority": 30
   },
   {
@@ -1378,6 +1508,7 @@
    "urls": [
     "https://github.com/element-hq/element-desktop/releases/download/v1.11.69/Element-1.11.69-x86_64.AppImage"
    ],
+   "probe": "https://github.com/element-hq/element-desktop/releases/download/v1.11.69/Element-1.11.69-x86_64.AppImage",
    "priority": 30
   },
   {
@@ -1391,6 +1522,7 @@
    "urls": [
     "https://get.videolan.org/vlc/3.0.21/linux/vlc-3.0.21-linux-x86_64.tar.xz"
    ],
+   "probe": "https://get.videolan.org/vlc/3.0.21/linux/vlc-3.0.21-linux-x86_64.tar.xz",
    "priority": 30
   },
   {
@@ -1404,6 +1536,7 @@
    "urls": [
     "https://download.gimp.org/pub/gimp/2.10/gimp-2.10.38-x86_64.AppImage"
    ],
+   "probe": "https://download.gimp.org/pub/gimp/2.10/gimp-2.10.38-x86_64.AppImage",
    "priority": 30
   },
   {
@@ -1417,6 +1550,7 @@
    "urls": [
     "https://github.com/KDE/krita/releases/download/v5.2.6/Krita-5.2.6-x86_64.AppImage"
    ],
+   "probe": "https://github.com/KDE/krita/releases/download/v5.2.6/Krita-5.2.6-x86_64.AppImage",
    "priority": 30
   },
   {
@@ -1430,6 +1564,7 @@
    "urls": [
     "https://download.blender.org/release/Blender4.3/blender-4.3.1-linux-x64.tar.xz"
    ],
+   "probe": "https://download.blender.org/release/Blender4.3/blender-4.3.1-linux-x64.tar.xz",
    "priority": 30
   },
   {
@@ -1443,6 +1578,7 @@
    "urls": [
     "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"
    ],
+   "probe": "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz",
    "priority": 30
   },
   {
@@ -1456,6 +1592,7 @@
    "urls": [
     "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip"
    ],
+   "probe": "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip",
    "priority": 30
   },
   {
@@ -1469,6 +1606,7 @@
    "urls": [
     "https://repo.msys2.org/distrib/msys2-x86_64-latest.sfx.exe"
    ],
+   "probe": "https://repo.msys2.org/distrib/msys2-x86_64-latest.sfx.exe",
    "priority": 30
   },
   {
@@ -1482,6 +1620,7 @@
    "urls": [
     "https://github.com/git-for-windows/git/releases/download/v2.48.1.windows.1/PortableGit-2.48.1-64-bit.7z.exe"
    ],
+   "probe": "https://github.com/git-for-windows/git/releases/download/v2.48.1.windows.1/PortableGit-2.48.1-64-bit.7z.exe",
    "priority": 30
   },
   {
@@ -1495,6 +1634,7 @@
    "urls": [
     "https://the.earth.li/~sgtatham/putty/latest/x64/putty.exe"
    ],
+   "probe": "https://the.earth.li/~sgtatham/putty/latest/x64/putty.exe",
    "priority": 30
   },
   {
@@ -1508,6 +1648,7 @@
    "urls": [
     "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init"
    ],
+   "probe": "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init",
    "priority": 30
   },
   {
@@ -1521,6 +1662,7 @@
    "urls": [
     "https://golang.google.cn/dl/go1.23.4.linux-amd64.tar.gz"
    ],
+   "probe": "https://golang.google.cn/dl/go1.23.4.linux-amd64.tar.gz",
    "priority": 30
   },
   {
@@ -1533,6 +1675,7 @@
    "urls": [
     "https://storage.flutter-io.cn/flutter_infra_release/releases/stable/linux/flutter_linux_3.27.1-stable.tar.xz"
    ],
+   "probe": "https://storage.flutter-io.cn/flutter_infra_release/releases/stable/linux/flutter_linux_3.27.1-stable.tar.xz",
    "priority": 30
   },
   {
@@ -1546,6 +1689,7 @@
    "urls": [
     "https://download.jetbrains.com/idea/ideaIC-2024.3.4.tar.gz"
    ],
+   "probe": "https://download.jetbrains.com/idea/ideaIC-2024.3.4.tar.gz",
    "priority": 30
   },
   {
@@ -1559,6 +1703,7 @@
    "urls": [
     "https://winscp.net/download/WinSCP-6.3.5-Installer.exe"
    ],
+   "probe": "https://winscp.net/download/WinSCP-6.3.5-Installer.exe",
    "priority": 30
   },
   {
@@ -1572,6 +1717,7 @@
    "urls": [
     "https://www.7-zip.org/a/7z2409-x64.exe"
    ],
+   "probe": "https://www.7-zip.org/a/7z2409-x64.exe",
    "priority": 30
   },
   {
@@ -1585,6 +1731,7 @@
    "urls": [
     "https://www.voidtools.com/Everything-1.4.1.1028.x64-Installer.exe"
    ],
+   "probe": "https://www.voidtools.com/Everything-1.4.1.1028.x64-Installer.exe",
    "priority": 30
   },
   {
@@ -1599,6 +1746,7 @@
    "urls": [
     "https://huggingface.co/{owner}/{repo}/resolve/main/{file}"
    ],
+   "probe": "https://huggingface.co/{owner}/{repo}/resolve/main/{file}",
    "priority": 30
   },
   {
@@ -1613,6 +1761,7 @@
    "urls": [
     "https://modelscope.cn/models/{owner}/{repo}/resolve/master/{file}"
    ],
+   "probe": "https://modelscope.cn/models/{owner}/{repo}/resolve/master/{file}",
    "priority": 30
   },
   {
@@ -1626,6 +1775,7 @@
    "urls": [
     "https://registry.ollama.ai/v2/library/{name}/tags/list"
    ],
+   "probe": "https://registry.ollama.ai/v2/library/{name}/tags/list",
    "priority": 30
   },
   {
@@ -1639,6 +1789,7 @@
    "urls": [
     "https://civitai.com/api/download/models/{id}"
    ],
+   "probe": "https://civitai.com/api/download/models/{id}",
    "priority": 30
   },
   {
@@ -1652,6 +1803,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-releases/24.04/ubuntu-24.04.2-desktop-amd64.iso"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-releases/24.04/ubuntu-24.04.2-desktop-amd64.iso",
    "priority": 30
   },
   {
@@ -1665,6 +1817,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/debian-cd/current/amd64/"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/debian-cd/current/amd64/",
    "priority": 30
   },
   {
@@ -1678,6 +1831,7 @@
    "urls": [
     "https://redirector.gvt1.com/edgedl/android/studio/ide-zips/2024.2.1.12/android-studio-2024.2.1.12-linux.tar.gz"
    ],
+   "probe": "https://redirector.gvt1.com/edgedl/android/studio/ide-zips/2024.2.1.12/android-studio-2024.2.1.12-linux.tar.gz",
    "priority": 30
   },
   {
@@ -1690,6 +1844,7 @@
    "urls": [
     "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-8.0.4.tgz"
    ],
+   "probe": "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-8.0.4.tgz",
    "priority": 30
   },
   {
@@ -1702,6 +1857,7 @@
    "urls": [
     "https://download.redis.io/releases/redis-7.4.1.tar.gz"
    ],
+   "probe": "https://download.redis.io/releases/redis-7.4.1.tar.gz",
    "priority": 30
   },
   {
@@ -1714,6 +1870,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/mysql/downloads/MySQL-8.4.2/mysql-8.4.2-linux-glibc2.28-x86_64.tar.xz"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/mysql/downloads/MySQL-8.4.2/mysql-8.4.2-linux-glibc2.28-x86_64.tar.xz",
    "priority": 30
   },
   {
@@ -1727,6 +1884,7 @@
    "urls": [
     "https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz"
    ],
+   "probe": "https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz",
    "priority": 30
   },
   {
@@ -1740,6 +1898,7 @@
    "urls": [
     "https://github.com/openjdk/jdk/releases/download/jdk-21.0.2%2B13/openjdk-21.0.2_linux-x64_bin.tar.gz"
    ],
+   "probe": "https://github.com/openjdk/jdk/releases/download/jdk-21.0.2%2B13/openjdk-21.0.2_linux-x64_bin.tar.gz",
    "priority": 30
   },
   {
@@ -1752,6 +1911,7 @@
    "urls": [
     "https://busybox.net/downloads/binaries/1.35.0-x86_64-linux-musl/busybox"
    ],
+   "probe": "https://busybox.net/downloads/binaries/1.35.0-x86_64-linux-musl/busybox",
    "priority": 30
   },
   {
@@ -1764,6 +1924,7 @@
    "urls": [
     "https://github.com/landley/toybox/archive/refs/tags/0.8.11.zip"
    ],
+   "probe": "https://github.com/landley/toybox/archive/refs/tags/0.8.11.zip",
    "priority": 30
   },
   {
@@ -1777,6 +1938,7 @@
    "urls": [
     "https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz"
    ],
+   "probe": "https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz",
    "priority": 30
   },
   {
@@ -1789,6 +1951,7 @@
    "urls": [
     "https://github.com/termux/termux-packages/releases/download/bootstrap/bootstrap-aarch64.zip"
    ],
+   "probe": "https://github.com/termux/termux-packages/releases/download/bootstrap/bootstrap-aarch64.zip",
    "priority": 30
   },
   {
@@ -1802,6 +1965,7 @@
    "urls": [
     "https://apkmirror.com/apk/{owner}/{app}/"
    ],
+   "probe": "https://apkmirror.com/apk/{owner}/{app}/",
    "priority": 30
   },
   {
@@ -1816,6 +1980,7 @@
    "urls": [
     "https://f-droid.org/repo/index.xml"
    ],
+   "probe": "https://f-droid.org/repo/index.xml",
    "priority": 30
   },
   {
@@ -1829,6 +1994,7 @@
    "urls": [
     "https://itch.io/"
    ],
+   "probe": "https://itch.io/",
    "priority": 30
   },
   {
@@ -1842,6 +2008,7 @@
    "urls": [
     "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe"
    ],
+   "probe": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
    "priority": 30
   },
   {
@@ -1854,6 +2021,7 @@
    "urls": [
     "https://github.com/microsoft/winget-cli/releases/download/v1.9.25200/DesktopAppInstaller.zip"
    ],
+   "probe": "https://github.com/microsoft/winget-cli/releases/download/v1.9.25200/DesktopAppInstaller.zip",
    "priority": 30
   }
  ]

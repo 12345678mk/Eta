@@ -259,8 +259,52 @@ DIRECT = [
 ]
 
 
+# 探测样本：每个源挑一个“真实存在、体积小、能代表该源可用性”的地址。
+PROBE_SAMPLE = {
+    "python": ("{name}", "requests"),
+    "npm": ("{name}", "react"),
+    "maven": ("", "junit/junit/4.13.2/junit-4.13.2.pom"),
+    "gradle": ("", "gradle-8.12-bin.zip"),
+    "debian": ("", "dists/stable/Release"),
+    "ubuntu": ("", "dists/jammy/Release"),
+    "alpine": ("", "latest-stable/main/x86_64/APKINDEX.tar.gz"),
+    "go": ("", "github.com/@v/list"),
+    "rust": ("", "config.json"),
+    "conda": ("", "repodata.json"),
+    "docker": ("", "v2/"),
+    "composer": ("", "packages.json"),
+    "rubygems": ("", "specs.4.8.gz"),
+    "homebrew": ("", "api/formula.json"),
+    "node": ("", "latest-v20.x/"),
+    "python-binary": ("", "3.12.0/"),
+    "electron": ("", "latest-linux-x64.zip"),
+    "flutter": ("", "releases_linux.json"),
+    "android-sdk": ("", "repository2-1.xml"),
+}
+
+GITHUB_PROBE = "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip"
+
+
+def probe_for(kind, template):
+    """给一条源算一个探测地址（真实存在的小文件），探测结果才代表它真能用。"""
+    if kind == "release" or "{raw}" in template:
+        return GITHUB_PROBE
+    entry = PROBE_SAMPLE.get(kind)
+    if not entry:
+        return template
+    placeholder, sample = entry
+    if placeholder:
+        return template.replace(placeholder, sample)
+    if not template.endswith("/"):
+        return template + "/" + sample
+    return template + sample
+
+
 def build():
-    mirrors = [{"name": name, "prefix": prefix} for name, prefix in GITHUB_MIRRORS]
+    mirrors = [
+        {"name": name, "prefix": prefix, "probe": prefix.replace("{raw}", GITHUB_PROBE)}
+        for name, prefix in GITHUB_MIRRORS
+    ]
     sources = [
         {
             "id": "github-release",
@@ -268,6 +312,7 @@ def build():
             "kind": "release",
             "tags": ["github", "gh", "release", "releases"],
             "urls": ["https://github.com/{owner}/{repo}/releases/download/{tag}/{file}"],
+            "probe": GITHUB_PROBE,
             "raw": "https://github.com/{owner}/{repo}/releases/download/{tag}/{file}",
             "priority": 10,
         },
@@ -277,6 +322,7 @@ def build():
             "kind": "source",
             "tags": ["github", "源码", "archive", "tar.gz"],
             "urls": ["https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz"],
+            "probe": GITHUB_PROBE,
             "raw": "https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz",
             "priority": 11,
         },
@@ -286,6 +332,7 @@ def build():
             "kind": "raw",
             "tags": ["raw", "github"],
             "urls": ["https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}"],
+            "probe": "https://raw.githubusercontent.com/octocat/Hello-World/master/README",
             "raw": "https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{file}",
             "priority": 12,
         },
@@ -297,6 +344,7 @@ def build():
             "kind": kind,
             "tags": [kind],
             "urls": urls,
+            "probe": probe_for(kind, urls[0]),
             "priority": 20,
         })
     direct = []
@@ -307,6 +355,7 @@ def build():
             "kind": kind,
             "tags": tags,
             "urls": urls,
+            "probe": probe_for(kind, urls[0]),
             "priority": 30,
         })
     doc = {

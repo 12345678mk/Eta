@@ -10,6 +10,8 @@ internal data class DownloadSourceEntry(
     /** 可套用镜像前缀的原始 URL 模板；为空表示这条不支持镜像加速。 */
     val raw: String? = null,
     val priority: Int = 20,
+    /** 探测地址：真实存在的小文件；没有就退回用 urls[0]。 */
+    val probe: String = "",
     /** 用户自定义源（来自 workspace/downloads/sources.json）。 */
     val custom: Boolean = false,
 )
@@ -18,6 +20,8 @@ internal data class DownloadSourceEntry(
 internal data class DownloadMirror(
     val name: String,
     val prefix: String,
+    /** 探测地址：真实存在的小文件，用来判断这个镜像还能不能用。 */
+    val probe: String = "",
 )
 
 /**

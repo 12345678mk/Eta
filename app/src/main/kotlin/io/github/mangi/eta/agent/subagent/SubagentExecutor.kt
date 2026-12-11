@@ -134,7 +134,7 @@ internal class SubagentExecutor(
         val subagentId = entry.subagentId
         // 写入归属：由席位配置注入（不再指望模型自己传），并在派发前做重叠检查。
         val stageKey = args.optString("stage").trim().lowercase().ifEmpty { "default" }
-        val seatScopes = seatWriteScopes(requestedType)?.map { it.trim() }.filter { it.isNotEmpty() }.orEmpty()
+        val seatScopes = seatWriteScopes(requestedType)?.map { it.trim() }.orEmpty().filter { it.isNotEmpty() }
         if (seatScopes.isNotEmpty()) {
             val conflict = MeetingScopeRegistry.register(conversationKey, stageKey, profile.name, seatScopes)
             if (conflict != null) {

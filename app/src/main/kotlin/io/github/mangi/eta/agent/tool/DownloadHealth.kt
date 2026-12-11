@@ -80,6 +80,55 @@ internal object DownloadHealth {
     }
 
     /**
+     * 探测一批**源条目**（并发），返回 id → 结果。
+     *
+     * 每个条目用自己的真实探测地址（清单里写好的小文件），而不是拿域名凑数；
+     * HEAD 被拒（405/403）时回退 `GET + Range: bytes=0-0`，避免把好源误判成死源。
+     */
+    fun probeSources(items: List<Pair<String, String>>, timeoutSeconds: Int = 8): Map<String, Entry> {
+        if (items.isEmpty()) return emptyMap()
+        val pool = Executors.newFixedThreadPool(items.size.coerceIn(1, 6))
+        return try {
+            val futures = items.map { (id, probeUrl) ->
+                pool.submit<Pair<String, Entry>> {
+                    id to probeOne(probeUrl, timeoutSeconds)
+                }
+            }
+            val result = linkedMapOf<String, Entry>()
+            futures.forEach { future ->
+                runCatching { future.get(timeoutSeconds.toLong() + 4, TimeUnit.SECONDS) }
+                    .getOrNull()?.let { (id, entry) -> result[id] = entry }
+            }
+            result
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /** 单个地址探测：先 HEAD，被拒就 GET + Range 只取首字节。 */
+    private fun probeOne(url: String, timeoutSeconds: Int): Entry {
+        val started = System.nanoTime()
+        val head = runCatching {
+            AgentHttpClient.client.newCall(
+                Request.Builder().url(url).method("HEAD", null).build(),
+            ).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        if (head) {
+            return Entry(true, (System.nanoTime() - started) / 1_000_000, System.currentTimeMillis(), 0)
+        }
+        val got = runCatching {
+            AgentHttpClient.client.newCall(
+                Request.Builder().url(url).header("Range", "bytes=0-0").build(),
+            ).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        return if (got) {
+            Entry(true, (System.nanoTime() - started) / 1_000_000, System.currentTimeMillis(), 0)
+        } else {
+            Entry(false, 0, System.currentTimeMillis(), 1)
+        }
+    }
+
+    /**
      * 探测一批地址（并发），返回每个地址的结果。
      *
      * @param urls 待探测的完整 URL

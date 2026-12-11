@@ -21,6 +21,7 @@ internal object DownloadSources {
     private const val ASSET_FILE = "download_sources.json"
     private const val CUSTOM_DIR = "downloads"
     private const val CUSTOM_FILE = "sources.json"
+    private const val DISABLED_FILE = "sources_disabled.json"
 
     @Volatile
     private var cached: DownloadSourceCatalog? = null
@@ -38,6 +39,24 @@ internal object DownloadSources {
     }
 
     fun refresh(context: Context): DownloadSourceCatalog = load(context).also { cached = it }
+
+    /** 被用户禁用（内置或自定义）的源 id 清单。 */
+    fun disabledIds(context: Context): Set<String> {
+        val file = File(downloadsDir(context), DISABLED_FILE)
+        if (!file.isFile) return emptySet()
+        val text = runCatching { file.readText() }.getOrNull() ?: return emptySet()
+        return runCatching {
+            val array = JSONArray(text)
+            (0 until array.length()).mapNotNull { array.optString(it)?.trim()?.takeIf(String::isNotEmpty) }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    fun setDisabled(context: Context, id: String, disabled: Boolean) {
+        val current = disabledIds(context).toMutableSet()
+        if (disabled) current += id else current -= id
+        val file = File(downloadsDir(context), DISABLED_FILE)
+        runCatching { file.writeText(JSONArray(current.toList()).toString(), Charsets.UTF_8) }
+    }
 
     /** 自定义源文件路径（设置页写入用）。 */
     fun customSourcesFile(context: Context): File {
@@ -139,7 +158,8 @@ internal object DownloadSources {
             val item = array.optJSONObject(index) ?: return@mapNotNull null
             val name = item.optString("name").trim()
             val prefix = item.optString("prefix").trim()
-            if (name.isEmpty() || prefix.isEmpty()) null else DownloadMirror(name, prefix)
+            if (name.isEmpty() || prefix.isEmpty()) null
+            else DownloadMirror(name, prefix, item.optString("probe").trim())
         }
     }
 
@@ -164,6 +184,7 @@ internal object DownloadSources {
                 urls = urls,
                 raw = item.optString("raw").trim().takeIf { it.isNotEmpty() },
                 priority = item.optInt("priority", if (custom) 15 else 20),
+                probe = item.optString("probe").trim(),
                 custom = custom,
             )
         }
