@@ -136,39 +136,63 @@ internal object LibraryStore {
      *
      * @return 新写入的条目数
      */
-    fun seedFromBuiltinSources(context: Context): Int {
+    fun seedFromBuiltinSources(context: Context, force: Boolean = false): Int {
+        // 清掉早期按小节切条留下的碎片（expert-xxx-1 / skill-xxx-2 这类），它们看着像“重复条目”。
+        val fragments = index(context).entries.filter { entry ->
+            (entry.source == "expert" || entry.source == "skill") &&
+                entry.id.matches(Regex("^(expert|skill)-.+-\\d+$"))
+        }
+        fragments.forEach { entry ->
+            runCatching { File(entriesDir(context), "${entry.id}.md").delete() }
+        }
+        if (fragments.isNotEmpty()) {
+            writeIndex(context, index(context).entries.filterNot { it.id in fragments.map { f -> f.id } })
+        }
         // 已经建过库就不重复写：否则每次启动都会重写全部条目。
-        if (runCatching { indexFile(context).isFile }.getOrDefault(false)) {
+        if (!force && runCatching { indexFile(context).isFile }.getOrDefault(false) && fragments.isEmpty()) {
             return 0
         }
         val entries = mutableListOf<LibraryEntry>()
+        val existing = index(context).entries
+        val known = if (force) emptySet() else existing.mapNotNull { entry ->
+            if (entry.source == "expert" || entry.source == "skill") "${entry.source}:${entry.sourceId}" else null
+        }.toSet()
         readAssetFiles(context, EXPERT_ASSETS) { name, text ->
             val parsed = SkillParser.parseSkillFileFromText(text)
             val front = parsed.frontmatter
             val title = front["displayName"]?.trim().orEmpty().ifEmpty { name }
-            val id = "expert-${front["name"]?.trim().orEmpty().ifEmpty { name }}"
-            entries += splitIntoEntries(
-                id = id,
+            val sourceId = front["name"]?.trim().orEmpty().ifEmpty { name }
+            // 一条 = 一个源文件（不再按小节切条，避免看起来“重复”）
+            if ("expert:$sourceId" in known) return@readAssetFiles
+            entries += LibraryEntry(
+                id = "expert-$sourceId",
                 title = title,
-                source = "expert",
-                sourceId = front["name"]?.trim().orEmpty(),
-                tags = listOf("专家", "expert") + SkillParser.splitList(front["tools"]).take(6),
-                body = parsed.body,
                 summary = front["description"]?.trim().orEmpty(),
+                source = "expert",
+                sourceId = sourceId,
+                tags = listOf("专家", "expert") + SkillParser.splitList(front["tools"]).take(6),
+                chars = parsed.body.trim().length,
+                updatedAt = System.currentTimeMillis(),
+                content = parsed.body.trim(),
+                permanent = true,
             )
         }
         readAssetFiles(context, SKILL_ASSETS) { name, text ->
             val parsed = SkillParser.parseSkillFileFromText(text)
             val front = parsed.frontmatter
             val skillId = front["name"]?.trim().orEmpty().ifEmpty { name }
-            entries += splitIntoEntries(
+            if ("skill:$skillId" in known) return@readAssetFiles
+            entries += LibraryEntry(
                 id = "skill-$skillId",
                 title = front["description"]?.trim().orEmpty().ifEmpty { skillId },
+                summary = front["description"]?.trim().orEmpty(),
                 source = "skill",
                 sourceId = skillId,
                 tags = listOf("技能", "skill") + SkillParser.splitList(front["triggers"]).take(6),
-                body = parsed.body,
-                summary = front["description"]?.trim().orEmpty(),
+                chars = parsed.body.trim().length,
+                updatedAt = System.currentTimeMillis(),
+                content = parsed.body.trim(),
+                permanent = true,
             )
         }
         var written = 0
@@ -192,6 +216,29 @@ internal object LibraryStore {
             refresh(context)
         }
         return ok
+    }
+
+    /** 写入一条临时资料：到期自动清理，不进长期检索。 */
+    fun putTemporary(context: Context, entry: LibraryEntry, ttlMillis: Long): Boolean =
+        putEntry(
+            context,
+            entry.copy(
+                permanent = false,
+                expiresAt = System.currentTimeMillis() + ttlMillis.coerceAtLeast(60_000L),
+            ),
+        )
+
+    /** 清理过期临时资料，返回清理条数。 */
+    fun cleanupExpired(context: Context): Int {
+        val now = System.currentTimeMillis()
+        val expired = index(context).entries.filter { !it.permanent && it.expiresAt in 1..now }
+        if (expired.isEmpty()) return 0
+        expired.forEach { entry ->
+            runCatching { File(entriesDir(context), "${entry.id}.md").delete() }
+        }
+        writeIndex(context, index(context).entries.filterNot { entry -> expired.any { it.id == entry.id } })
+        refresh(context)
+        return expired.size
     }
 
     /** 删除一个条目。 */

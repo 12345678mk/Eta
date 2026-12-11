@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.screens.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -24,14 +26,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 资料库浏览页：看得到库里有什么，能改、能删、能自己加。
+ * 资料库：永久区与临时区分开，来源/标签可筛，条目能改能删。
  *
- * AI 也会读这个库（每轮自动注入相关段落 + `library_search` 检索），这里是你手动维护的地方。
+ * 永久区 = 专家正文、技能文档、批准过的沉淀、你自己导入的资料（进长期检索）。
+ * 临时区 = 会话草稿、未批准的提议、一次性笔记（默认 7 天，到期自动清）。
  */
 @Composable
 internal fun LibraryScreen(
@@ -40,69 +42,102 @@ internal fun LibraryScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var reload by remember { mutableStateOf(0) }
-    var entries by remember { mutableStateOf<List<LibraryEntry>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
+    var scopeFilter by remember { mutableStateOf("permanent") }
+    var sourceFilter by remember { mutableStateOf("all") }
+    var tagFilter by remember { mutableStateOf("") }
+    var sortBy by remember { mutableStateOf("updated") }
+    var editing by remember { mutableStateOf<LibraryEntry?>(null) }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var draftTitle by remember { mutableStateOf("") }
     var draftBody by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
     val textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
 
-    LaunchedEffect(reload) {
-        entries = withContext(Dispatchers.IO) { LibraryStore.index(context).entries }
+    val all = remember(reload) { LibraryStore.index(context).entries }
+    val permanent = all.filter { it.permanent }
+    val temporary = all.filter { !it.permanent }
+    val sourceOptions = remember(all) {
+        listOf("all" to "全部来源") + all.map { it.source }.distinct().map { it to sourceLabel(it) }
     }
+    val tagOptions = remember(all) { all.flatMap { it.tags }.distinct().take(10) }
 
-    val filtered = remember(entries, query) {
-        val key = query.trim().lowercase()
-        if (key.isEmpty()) entries else entries.filter {
-            it.title.lowercase().contains(key) || it.summary.lowercase().contains(key) ||
-                it.tags.any { tag -> tag.lowercase().contains(key) }
+    val visible = remember(all, scopeFilter, sourceFilter, tagFilter, sortBy) {
+        val base = if (scopeFilter == "permanent") permanent else temporary
+        base.filter { entry ->
+            (sourceFilter == "all" || entry.source == sourceFilter) &&
+                (tagFilter.isBlank() || entry.tags.any { it == tagFilter })
+        }.let { list ->
+            when (sortBy) {
+                "title" -> list.sortedBy { it.title }
+                "size" -> list.sortedByDescending { it.chars }
+                else -> list.sortedByDescending { it.updatedAt }
+            }
         }
     }
 
     ScaffoldPage(title = "资料库", onBack = onBack) {
-        item(key = "library_search") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.padding(vertical = 6.dp),
-                        textStyle = textStyle,
-                        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                        decorationBox = { inner ->
-                            if (query.isBlank()) {
-                                Text("搜索资料（标题 / 标签 / 摘要）", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                            }
-                            inner()
-                        },
-                    )
-                    Text(
-                        text = "共 ${entries.size} 条 · AI 每轮会自动读取相关段落，也能用 library_search 自己查",
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-        }
-
-        item(key = "library_new") {
+        item(key = "library_summary") {
             Card(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp),
             ) {
                 BasicComponent(
-                    title = if (creating) "取消新建" else "＋ 新建一条资料",
-                    summary = "自己写的资料也会被 AI 读取",
+                    title = "永久 ${permanent.size} 条 · 临时 ${temporary.size} 条",
+                    summary = "AI 每轮会自动读取资料库里的相关段落，也能用 library_search 自己查；临时资料默认 7 天后自动清。",
+                    enabled = false,
+                )
+                BasicComponent(
+                    title = if (scopeFilter == "permanent") "● 永久资料" else "○ 永久资料",
+                    summary = "专家正文、技能文档、批准过的沉淀",
+                    onClick = { scopeFilter = if (scopeFilter == "permanent") "temporary" else "permanent" },
+                )
+                BasicComponent(
+                    title = if (scopeFilter == "temporary") "● 临时资料" else "○ 临时资料",
+                    summary = "会话草稿、未批准的提议、一次性笔记",
+                    onClick = { scopeFilter = if (scopeFilter == "temporary") "permanent" else "temporary" },
+                )
+                BasicComponent(
+                    title = "＋ 新建一条资料",
+                    summary = "自己写的内容也会被 AI 读取",
                     onClick = { creating = !creating },
                 )
-                if (creating) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                BasicComponent(
+                    title = "从专家与技能重新同步进库",
+                    summary = "改了专家/技能后点它，库里的对应条目会刷新",
+                    onClick = {
+                        scope.launch {
+                            val count = withContext(Dispatchers.IO) {
+                                LibraryStore.seedFromBuiltinSources(context, force = true)
+                            }
+                            message = "已同步 $count 条专家/技能资料进库"
+                            reload += 1
+                        }
+                    },
+                )
+            }
+        }
+
+        if (message.isNotBlank()) {
+            item(key = "library_message") {
+                Text(
+                    text = message,
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        if (creating) {
+            item(key = "library_new") {
+                Card(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 12.dp),
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         BasicTextField(
                             value = draftTitle,
                             onValueChange = { draftTitle = it.take(120) },
@@ -130,7 +165,8 @@ internal fun LibraryScreen(
                             },
                         )
                         BasicComponent(
-                            title = "保存",
+                            title = "保存到永久区",
+                            summary = "写入 workspace/library/entries/",
                             onClick = {
                                 if (draftTitle.isBlank() || draftBody.isBlank()) return@BasicComponent
                                 scope.launch {
@@ -147,6 +183,7 @@ internal fun LibraryScreen(
                                                 chars = draftBody.trim().length,
                                                 updatedAt = System.currentTimeMillis(),
                                                 content = draftBody.trim(),
+                                                permanent = true,
                                             ),
                                         )
                                     }
@@ -162,10 +199,66 @@ internal fun LibraryScreen(
             }
         }
 
-        if (filtered.isEmpty()) {
+        item(key = "library_filters") {
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 8.dp),
+            ) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row {
+                        sourceOptions.take(5).forEach { (key, label) ->
+                            val on = sourceFilter == key
+                            Text(
+                                text = if (on) "● $label" else "○ $label",
+                                fontSize = 12.sp,
+                                color = if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .padding(horizontal = 5.dp, vertical = 4.dp)
+                                    .clickable { sourceFilter = key },
+                            )
+                        }
+                    }
+                    if (tagOptions.isNotEmpty()) {
+                        Row {
+                            tagOptions.forEach { tag ->
+                                val on = tagFilter == tag
+                                Text(
+                                    text = if (on) "● $tag" else "○ $tag",
+                                    fontSize = 12.sp,
+                                    color = if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier
+                                        .padding(horizontal = 5.dp, vertical = 4.dp)
+                                        .clickable { tagFilter = if (on) "" else tag },
+                                )
+                            }
+                        }
+                    }
+                    Row {
+                        listOf("updated" to "最近更新", "title" to "标题", "size" to "篇幅").forEach { (key, label) ->
+                            val on = sortBy == key
+                            Text(
+                                text = if (on) "● $label" else "○ $label",
+                                fontSize = 12.sp,
+                                color = if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .padding(horizontal = 5.dp, vertical = 4.dp)
+                                    .clickable { sortBy = key },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (visible.isEmpty()) {
             item(key = "library_empty") {
                 Text(
-                    text = if (entries.isEmpty()) "资料库还是空的。\n内置的专家与技能正文会在启动时自动入库。" else "没有匹配的资料。",
+                    text = if (all.isEmpty()) {
+                        "资料库还是空的。\n内置的专家与技能正文会在启动时自动入库。"
+                    } else {
+                        "这个筛选下没有条目。"
+                    },
                     fontSize = 13.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -173,36 +266,107 @@ internal fun LibraryScreen(
             }
         }
 
-        filtered.forEach { entry ->
+        visible.forEach { entry ->
             item(key = "library_${entry.id}") {
                 Card(
                     modifier = Modifier
                         .padding(horizontal = 12.dp)
                         .padding(bottom = 8.dp),
                 ) {
-                    BasicComponent(
-                        title = entry.title,
-                        summary = "${entry.source} · ${entry.tags.joinToString("、")} · ${entry.chars} 字" +
-                            if (entry.summary.isNotBlank()) "\n${entry.summary.take(80)}" else "",
-                        onClick = { expandedId = if (expandedId == entry.id) null else entry.id },
-                    )
-                    if (expandedId == entry.id) {
-                        val full = remember(entry.id) { LibraryStore.readEntry(context, entry.id)?.content.orEmpty() }
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(text = entry.title, fontSize = 15.sp, color = MiuixTheme.colorScheme.onSurface)
                         Text(
-                            text = full.take(4_000),
-                            fontSize = 12.5.sp,
+                            text = buildString {
+                                append(sourceLabel(entry.source))
+                                append(" · ").append(entry.chars).append(" 字")
+                                if (entry.tags.isNotEmpty()) append(" · ").append(entry.tags.joinToString("、").take(36))
+                                if (!entry.permanent) append(" · 临时")
+                            },
+                            fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                        Row {
+                            Text(
+                                text = if (expandedId == entry.id) "收起" else "展开",
+                                fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                                    .clickable { expandedId = if (expandedId == entry.id) null else entry.id },
+                            )
+                            Text(
+                                text = "编辑",
+                                fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                                    .clickable { editing = entry },
+                            )
+                            Text(
+                                text = "删除",
+                                fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier
+                                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                                    .clickable {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { LibraryStore.removeEntry(context, entry.id) }
+                                            reload += 1
+                                        }
+                                    },
+                            )
+                        }
+                        if (expandedId == entry.id) {
+                            Text(
+                                text = entry.summary.ifBlank { entry.content.take(400) },
+                                fontSize = 12.5.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        editing?.let { target ->
+            item(key = "library_edit") {
+                Card(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 12.dp),
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(text = "编辑：${target.title}", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+                        var body by remember(target.id) { mutableStateOf(target.content) }
+                        BasicTextField(
+                            value = body,
+                            onValueChange = { body = it.take(60_000) },
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            textStyle = textStyle,
+                            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                         )
                         BasicComponent(
-                            title = "删除这条资料",
+                            title = "保存修改",
                             onClick = {
                                 scope.launch {
-                                    withContext(Dispatchers.IO) { LibraryStore.removeEntry(context, entry.id) }
+                                    withContext(Dispatchers.IO) {
+                                        LibraryStore.putEntry(
+                                            context,
+                                            target.copy(
+                                                content = body,
+                                                summary = body.trim().take(160),
+                                                chars = body.trim().length,
+                                                updatedAt = System.currentTimeMillis(),
+                                            ),
+                                        )
+                                    }
+                                    editing = null
                                     reload += 1
                                 }
                             },
                         )
+                        BasicComponent(title = "取消", onClick = { editing = null })
                     }
                 }
             }
@@ -215,4 +379,13 @@ internal fun LibraryScreen(
             )
         }
     }
+}
+
+private fun sourceLabel(source: String): String = when (source) {
+    "expert" -> "专家"
+    "skill" -> "技能"
+    "user" -> "我的"
+    "ai" -> "AI 沉淀"
+    "custom" -> "自定义"
+    else -> source
 }

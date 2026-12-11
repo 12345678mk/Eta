@@ -17,6 +17,10 @@ internal data class LibraryEntry(
     val updatedAt: Long,
     /** 正文；只有读取时才填充。 */
     val content: String = "",
+    /** 永久条目进长期检索；临时条目到期自动清理。 */
+    val permanent: Boolean = true,
+    /** 临时条目的到期时间（毫秒）；永久条目为 0。 */
+    val expiresAt: Long = 0L,
 )
 
 /** 资料库索引（`workspace/library/index.json`）。 */

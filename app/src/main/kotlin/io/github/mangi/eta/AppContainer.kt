@@ -93,7 +93,9 @@ internal class AppContainer(
         applicationScope.launch {
             // 首次启动把内置专家与技能迁入资料库：知识不再锁在专家里，任何会话都能读。
             runCatching {
-                io.github.mangi.eta.agent.library.LibraryStore.seedFromBuiltinSources(appContext)
+                val store = io.github.mangi.eta.agent.library.LibraryStore
+                store.cleanupExpired(appContext)
+                store.seedFromBuiltinSources(appContext)
             }.onFailure { throwable ->
                 AndroidAgentLogger.warn(
                     "Library seeding failed: type=${throwable.safeLogType()}",

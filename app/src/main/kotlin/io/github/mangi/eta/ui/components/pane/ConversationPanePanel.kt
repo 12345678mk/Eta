@@ -127,6 +127,7 @@ internal fun ConversationPanePanel(
     onOpenModelProviders: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenSkills: () -> Unit,
+    onOpenLibrary: () -> Unit = {},
     onOpenScheduledTasks: () -> Unit = {},
     onOpenCharacters: () -> Unit,
     onOpenPermissions: () -> Unit,
@@ -196,6 +197,7 @@ internal fun ConversationPanePanel(
                                         onOpenCharacters = onOpenCharacters,
                                         onOpenTools = onOpenTools,
                                         onOpenSkills = onOpenSkills,
+                                        onOpenLibrary = onOpenLibrary,
                                         onOpenScheduledTasks = onOpenScheduledTasks,
                                     )
                                 }
@@ -291,6 +293,7 @@ private fun PaneWorkbenchSection(
     onOpenCharacters: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenSkills: () -> Unit,
+    onOpenLibrary: () -> Unit = {},
     onOpenScheduledTasks: () -> Unit = {},
 ) {
     val modelSummary = activeModelLabel?.takeIf { it.isNotBlank() }
@@ -316,6 +319,11 @@ private fun PaneWorkbenchSection(
             icon = MiuixIcons.Glass.BookOutline,
             title = stringResource(R.string.route_skills),
             onClick = onOpenSkills,
+        ),
+        WorkbenchEntry(
+            icon = MiuixIcons.Glass.File,
+            title = "资料库",
+            onClick = onOpenLibrary,
         ),
         WorkbenchEntry(
             icon = MiuixIcons.Glass.ClockOutline,
