@@ -525,7 +525,10 @@ internal class SubagentExecutor(
         val paths = LinkedHashSet<String>()
         // 重定向写入：> >> 1> 2>
         REDIRECT_REGEX.findAll(command).forEach { match ->
-            val target = match.groupValues.getOrNull(1)?.trim()?.trim('"').trim('\'')
+            val target = match.groupValues.getOrNull(1)
+                ?.trim()
+                ?.trim('"')
+                ?.trim('\'')
             if (!target.isNullOrEmpty() && target != "/dev/null" && !target.startsWith("&")) {
                 paths += target
             }
