@@ -215,7 +215,7 @@ internal fun AgentAppShell(
         ChatImagePreviewHost(modifier = modifier) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 shellContent()
-                io.github.mangi.eta.ui.components.chat.FloatingTaskPanel()
+                io.github.mangi.eta.ui.components.chat.UtilityDock()
             }
         }
     }

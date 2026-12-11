@@ -54,6 +54,10 @@ SCOPE_MEMBERS = {
     "fillParentMaxSize", "fillParentMaxWidth", "fillParentMaxHeight",
 }
 WHEN_SUBJ = re.compile(r"when\s*\(\s*([a-zA-Z_][A-Za-z0-9_]*)\s*\)")
+# MiuixIcons.Glass.X 是「扩展属性」，必须单独 import top.yukonga.miuix.kmp.icon.glass.X，
+# 光 import MiuixIcons 不够——漏了会在 CI 上编译失败（mk49 就这么翻的）。
+MIUIX_GLASS_USE = re.compile(r"\bMiuixIcons\.Glass\.([A-Za-z0-9_]+)")
+MIUIX_GLASS_IMPORT = re.compile(r"^\s*import\s+top\.yukonga\.miuix\.kmp\.icon\.glass\.([A-Za-z0-9_]+)")
 
 
 def kotlin_files() -> list[pathlib.Path]:
@@ -144,6 +148,20 @@ def check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_
                     known_icons.add(full.split(".")[-1])
 
         local_names = top_level.get(package, set())
+
+        # 0) MiuixIcons.Glass.X 漏 import：扩展属性必须单独 import 对应 icon 包
+        used_glass = set(MIUIX_GLASS_USE.findall(text))
+        if used_glass:
+            imported_glass = set()
+            for line in text.splitlines():
+                m = MIUIX_GLASS_IMPORT.match(line)
+                if m:
+                    imported_glass.add(m.group(1))
+            for name in sorted(used_glass - imported_glass):
+                problems.append(
+                    f"{path.relative_to(ROOT)}: MiuixIcons.Glass.{name} 需要 import "
+                    f"top.yukonga.miuix.kmp.icon.glass.{name}"
+                )
 
         # 1) 漏 import：项目内定义的扩展函数/属性被用到，但当前文件没有 import
         for owner, member in set(USE_MEMBER.findall(text)):
