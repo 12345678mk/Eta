@@ -41,16 +41,28 @@ internal object MeetingRuntimeBridge {
         return runCatching { RuntimeConfigRepository.buildRuntimeConfig(pair.provider, pair.model) }.getOrNull()
     }
 
-    /** 房间里席位的说明文本，注入团长提示词。 */
-    fun rosterFor(room: MeetingRoom?): String {
+    /**
+     * 房间里席位的说明文本，注入团长提示词。
+     *
+     * 必须写清三件事，否则运行时会对不上：
+     * 1. 真实 room_id（团长调用 meeting_stage 要用）；
+     * 2. 该房间流程的阶段 id 清单（不然团长会喊出一个不存在的阶段）；
+     * 3. 每个成员**实际会用的模型名**（不写“跟随全局”这种废话）。
+     */
+    fun rosterFor(room: MeetingRoom?, currentModelLabel: String = ""): String {
         if (room == null) return ""
         val template = MeetingTemplateCatalog.find(room.template)
+        val fallback = currentModelLabel.ifBlank { "当前会话模型" }
         return buildString {
             append("<meeting_room>\n")
             append("房间：").append(room.name)
             if (room.description.isNotBlank()) append("（").append(room.description).append("）")
             append("\n")
+            append("room_id: ").append(room.id)
+            append("\n")
             append("流程：").append(template?.title ?: room.template)
+            append("；阶段 id：")
+            append(template?.stages?.joinToString("、") { it.id }.orEmpty().ifEmpty { "（无）" })
             template?.stages?.forEach { stage ->
                 append("\n- ").append(stage.title)
                 append("（").append(stage.actor).append("）")
@@ -60,11 +72,11 @@ internal object MeetingRuntimeBridge {
                 if (stage.verification) append("；该阶段必须给出带证据的验收 JSON")
             }
             append("\n主持人：").append(room.host.role)
-            room.host.modelId.takeIf { it.isNotBlank() }?.let { append("（模型 ").append(it).append("）") }
+            append("（模型 ").append(room.host.modelId.ifBlank { fallback }).append("）")
             append("\n成员：")
             room.members.forEach { seat ->
                 append(seat.role)
-                seat.modelId.takeIf { it.isNotBlank() }?.let { append("(").append(it).append(")") }
+                append("(").append(seat.modelId.ifBlank { fallback }).append(")")
                 seat.params.thinking.takeIf { it.isNotBlank() && it != "off" }?.let { append("[思考:").append(it).append("]") }
                 append(" ")
             }

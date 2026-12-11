@@ -255,6 +255,18 @@ def check_removed_symbols(contents) -> list[str]:
     removed = deleted_symbols()
     if not removed:
         return []
+    # 仍然存在的同名声明（改了签名/换了位置）不算“删除后仍被引用”
+    still_declared = set()
+    decl_scan = re.compile(r"^\s*(?:internal |private |public |protected |const |lateinit |override |suspend |inline |operator |infix )*"
+                          r"(?:const\s+)?(?:val|var|fun|object|class|interface|typealias)\s+([A-Za-z_][A-Za-z0-9_]*)\b")
+    for text in contents.values():
+        for line in text.splitlines():
+            m = decl_scan.match(line)
+            if m:
+                still_declared.add(m.group(1))
+    removed = {name: origin for name, origin in removed.items() if name not in still_declared}
+    if not removed:
+        return []
     problems = []
     for path, text in contents.items():
         for name, origin in removed.items():

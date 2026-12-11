@@ -142,6 +142,7 @@ internal class AgentRuntimeRunExecutor(
             )
             // 当前生效的会议室（默认房间）：房间里配的成员与模型优先于专家档位。
             val meetingRoom = MeetingRuntimeBridge.currentRoom(appContext)
+            val currentModelLabel = request.config.modelDisplayName.ifBlank { request.config.model }
             // @点名：用户在本轮消息里 @了房间成员时，提示团长优先派给这些人。
             val mentionedMembers = meetingRoom?.members.orEmpty()
                 .filter { member -> request.prompt.contains("@${member.role}", ignoreCase = true) }
@@ -397,12 +398,15 @@ internal class AgentRuntimeRunExecutor(
                     AgentRuntimePolicy.constrain(rawSubagentConfig, currentPermissions())
                 },
                 configOverrideProvider = { type ->
-                    val roomConfig = MeetingRuntimeBridge.configForSeat(
-                        appContext,
-                        MeetingRuntimeBridge.seatFor(meetingRoom, type),
-                    )
-                    val resolved = roomConfig
-                        ?: io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type, request.config)
+                    // 会议室模式：席位配了模型就用它；没配就跟随**当前会话模型**（所有人一致）。
+                    // 不再回落到 fast/standard/strong 档位——那会让同一轮出现好几种模型、其中几个直接 401。
+                    val seat = MeetingRuntimeBridge.seatFor(meetingRoom, type)
+                    val resolved = when {
+                        seat != null && seat.modelId.isNotBlank() ->
+                            MeetingRuntimeBridge.configForSeat(appContext, seat)
+                        meetingRoom != null -> request.config
+                        else -> io.github.mangi.eta.agent.expert.ExpertModelResolver.configFor(type, request.config)
+                    }
                     resolved?.let { AgentRuntimePolicy.constrain(it, currentPermissions()) }
                 },
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
@@ -622,13 +626,14 @@ internal class AgentRuntimeRunExecutor(
                         ?.let { excerpts -> "<library_excerpts>\n" + excerpts + "\n</library_excerpts>" },
                     activeExpert?.persona?.takeIf { it.isNotBlank() }
                         ?.let { persona ->
-                            val roster = MeetingRuntimeBridge.rosterFor(meetingRoom).ifBlank { teamRoster(activeExpert) }
+                            val roster = MeetingRuntimeBridge.rosterFor(meetingRoom, currentModelLabel)
+                                .ifBlank { teamRoster(activeExpert) }
                             "<expert_role>\n" + persona +
                                 (if (roster.isBlank()) "" else "\n\n" + roster) +
                                 "\n</expert_role>"
                         },
                     // 房间说明独立注入：没绑定专家时也要让模型知道自己按哪套流程、按哪些成员开会。
-                    MeetingRuntimeBridge.rosterFor(meetingRoom)
+                    MeetingRuntimeBridge.rosterFor(meetingRoom, currentModelLabel)
                         .takeIf { it.isNotBlank() && activeExpert?.persona.isNullOrBlank() },
                     mentionedMembers.takeIf { it.isNotEmpty() }?.let { names ->
                         "<mentioned_members>\n本轮用户点名了：${names.joinToString("、")}。" +
