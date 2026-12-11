@@ -45,6 +45,15 @@ AI 收尾自清理（收尾把文件清单交给 AI 自己决定清不清）、�
 | 任务结束还在自动计时 | `HomeTimelineBar`/时间窗的计时循环无条件每秒跑 | 计时循环只在 `phase=="running"` 时走；空闲时浮窗轮询降到 5s | **已修** |
 | AI 不知道有工具坞/资料库等新能力 | 系统提示没提 | 系统提示加「本机能力速查」段（资料库/工具坞/会议室/下载源/限制） | **已修** |
 
+## D2. mk51 真机第三轮反馈（2026-12-11）
+
+| 现象 | 根因 | 修法 |
+|---|---|---|
+| 资料库点「编辑」能弹出，但正文全空、改了也像没保存 | 列表用的是 `index.json` 里的元数据，`LibraryEntry.content` 注释写明「只有读取时才填充」——索引里根本没有正文，编辑抽屉拿到的永远是空串 | 点编辑时先 `LibraryStore.readEntry(id)` 读回带正文的完整条目再弹抽屉 |
+| 会议室「选择模型」弹层划不动，模型只显示前几个、下面一片空白 | `ModelPickerSheet` 的内容是普通 `Column`，没有任何滚动容器，列表一多就溢出且无法滚动 | 内容加 `verticalScroll(rememberScrollState())` |
+
+同类排查：其余 8 处 `GlassBottomSheet` 用法逐个看过——`AgentModelPicker` 用 `LazyColumn` 定高、`MessageSourcesSheet` / `SubagentActivitySheet` / `SubagentSettingsScreen` / `MeetingSeatParamsEditor` 都带 `verticalScroll`，只有会议室这个新的模型下拉漏了。
+
 ## E. 流水线新加的保险
 
 - **静态自查新增 MiuixIcons.Glass.X 漏 import 检查**（mk49/mk50 连续两版栽在这上面）。
