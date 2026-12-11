@@ -109,8 +109,9 @@ internal fun ExpertListScreen(
         }
     }
 
+    // 「团队」类专家已并入会议室：多角色协作统一到「会议室」页配置，这里不再展示，
+    // 避免两套成员体系（团队专家 members vs 会议室席位）并存让人分不清。
     val categories = listOf(
-        "team" to "团队",
         "dev" to "开发",
         "writing" to "写作",
         "life" to "生活",
@@ -119,6 +120,16 @@ internal fun ExpertListScreen(
     )
 
     ScaffoldPage(title = "专家", onBack = onBack) {
+        item(key = "expert_team_notice") {
+            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                BasicComponent(
+                    title = "多角色协作已并入「会议室」",
+                    summary = "团队类专家（dev-team 等）与多成员派发，统一在 会议室 里配席位、模型与参数；" +
+                        "本页只管单人专家的人设与工具。",
+                    enabled = false,
+                )
+            }
+        }
         item(key = "expert_head") {
             Card(
                 modifier = Modifier

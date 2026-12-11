@@ -1,8 +1,11 @@
 package io.github.mangi.eta.ui.components.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -37,16 +40,17 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
     var teamName by remember { mutableStateOf("") }
     var members by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var roomName by remember { mutableStateOf("") }
+    var roomMembers by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var stageLine by remember { mutableStateOf("") }
     var tick by remember { mutableStateOf(0) }
     val stageSnapshots by MeetingStageStore.snapshots.collectAsStateWithLifecycle(initialValue = emptyMap())
 
     LaunchedEffect(tick) {
+        // 房间优先：多角色协作已并入会议室，成员来自房间席位（不再依赖团队专家的 members）。
+        val convId = CurrentConversation.id
         val bound = runCatching { SettingsDataStore.cachedDefaultExpertId() }.getOrDefault("")
         val conversationBound = runCatching {
-            kotlinx.coroutines.runBlocking {
-                SettingsDataStore.expertForConversation(CurrentConversation.id)
-            }
+            kotlinx.coroutines.runBlocking { SettingsDataStore.expertForConversation(convId) }
         }.getOrDefault("")
         val expert = ExpertCatalog.find(conversationBound.ifBlank { bound })
         teamName = expert?.takeIf { it.type == "team" }?.displayName.orEmpty()
@@ -55,11 +59,17 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
             ?.mapNotNull { id -> ExpertCatalog.find(id)?.let { id to it.displayName } }
             .orEmpty()
         val roomId = runCatching {
-            kotlinx.coroutines.runBlocking { SettingsDataStore.defaultMeetingRoomFlow().first() }
+            kotlinx.coroutines.runBlocking {
+                val boundRoom = SettingsDataStore.roomForConversation(convId)
+                boundRoom.ifBlank { SettingsDataStore.defaultMeetingRoomFlow().first() }
+            }
         }.getOrDefault("")
-        roomName = roomId.takeIf { it.isNotBlank() }?.let {
-            runCatching { MeetingRoomStore.find(context, it) }.getOrNull()?.name.orEmpty()
-        }.orEmpty()
+        val room = roomId.takeIf { it.isNotBlank() }?.let {
+            runCatching { MeetingRoomStore.find(context, it) }.getOrNull()
+        }
+        roomName = room?.name.orEmpty()
+        roomMembers = room?.members?.map { it.role to it.role }.orEmpty()
+        if (roomMembers.isNotEmpty()) members = roomMembers
         kotlinx.coroutines.delay(3000)
         tick += 1
     }
@@ -74,12 +84,34 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
     }
 
     val state = AgentTimelineStore.state
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 阶段进度条：一眼看到这场会跑到哪一步了。
+        if (stage != null && stage.stageTotal > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                repeat(stage.stageTotal) { index ->
+                    val done = index < stage.stageIndex - 1
+                    val current = index == stage.stageIndex - 1
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .size(width = 22.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when {
+                                    done -> MiuixTheme.colorScheme.primary
+                                    current -> MiuixTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                    else -> MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f)
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
         if (teamName.isNotBlank()) {
             Text(
                 text = teamName,
@@ -116,13 +148,14 @@ internal fun TeamRosterStrip(modifier: Modifier = Modifier) {
                 },
             )
         }
-        members.forEach { (id, display) ->
-            val active = state.steps.any { it.title.contains(display) || it.title.contains(id) }
-            Text(
-                text = "  " + (if (active) "● " else "○ ") + display,
-                fontSize = 11.sp,
-                color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+            members.forEach { (id, display) ->
+                val active = state.steps.any { it.title.contains(display) || it.title.contains(id) }
+                Text(
+                    text = "  " + (if (active) "● " else "○ ") + display,
+                    fontSize = 11.sp,
+                    color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
         }
     }
 }
