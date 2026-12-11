@@ -34,10 +34,23 @@
 AI 收尾自清理（收尾把文件清单交给 AI 自己决定清不清）、代理整块删除、垃圾搜索下线、
 流水线三道门、静态自查与看门狗。
 
-## D. 流水线新加的保险
+## D. mk50 真机五连 bug 修复（2026-12-11 第二轮真机反馈）
+
+| 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|
+| 悬浮球不出现 | `AgentAppRoot` 外层已提供 `LocalChatImagePreviewer`，`AgentAppShell` 里 `current != null` 恒真 → 恒走不带工具坞的分支 | 工具坞提到分支之外，只在首页挂（`showUtilityDock=isHome`） | **已修，静态自查加了规则 -1b** |
+| 配置页滑不动/点哪没反应 | `GlassBottomSheet`（模型下拉）放在 LazyColumn 的 item 里，弹层被 item composition 卡住吃掉整页手势 | 模型选择与参数编辑统一提升到页面级 overlay | **已修，静态自查加了规则 -1a** |
+| 资料库「编辑」点了没反应 | 编辑器被追加在列表最底部 item，点了看不到任何变化 | 改成页面级底部抽屉，点编辑立刻弹出，带字数与保存反馈 | **已修** |
+| 悬浮窗「停止任务」没反应 | 停止是异步 cancelRun，期间 phase 仍是 running → 窗继续显示计时 | 新增 `AgentTimelineStore.markStopped()`：先本地置 stopped 立即收窗，再异步发取消 | **已修** |
+| 任务结束还在自动计时 | `HomeTimelineBar`/时间窗的计时循环无条件每秒跑 | 计时循环只在 `phase=="running"` 时走；空闲时浮窗轮询降到 5s | **已修** |
+| AI 不知道有工具坞/资料库等新能力 | 系统提示没提 | 系统提示加「本机能力速查」段（资料库/工具坞/会议室/下载源/限制） | **已修** |
+
+## E. 流水线新加的保险
 
 - **静态自查新增 MiuixIcons.Glass.X 漏 import 检查**（mk49/mk50 连续两版栽在这上面）。
 - 所有 `| tee` 管道已带 `set -o pipefail`（mk41–mk44 的教训）。
+- 静态自查再补两条规则：弹层不能放进 LazyColumn item（-1a）、常驻悬浮组件不能挂在
+  `LocalChatImagePreviewer` 分支里（-1b）；两条都做过「故意造错例 → 能抓到 → 撤掉放行」的自测。
 - 每个后台任务都有 `eta_watch.sh` 看门狗（默认 35 分钟自动收手）。
 
 ## E. 待真机验收清单（下一版装机后逐条过）
