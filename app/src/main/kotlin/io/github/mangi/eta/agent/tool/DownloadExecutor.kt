@@ -45,7 +45,8 @@ internal class DownloadExecutor(
         }
         val host = uri?.host.orEmpty()
         val catalog = DownloadSources.catalog(context)
-        if (!catalog.isAllowedHost(host)) {
+        val allowedHosts = DownloadSources.allowedHosts(context)
+        if (allowedHosts.none { host == it || host.endsWith(".$it") }) {
             return@withContext error(
                 "DOWNLOAD_SOURCE_NOT_ALLOWED",
                 "$host 不在下载源白名单内。内置源与镜像已内置；如需下载其他站点，" +
@@ -67,7 +68,11 @@ internal class DownloadExecutor(
             )
         }
 
-        val candidates = catalog.candidatesFor(url)
+        val allowedMirrorHosts = DownloadSources.allowedMirrorHosts(context)
+        val candidates = catalog.candidatesFor(url).filter { candidate ->
+            val candidateHost = runCatching { java.net.URI(candidate).host?.lowercase() }.getOrNull()
+            candidateHost == null || candidateHost in allowedMirrorHosts || candidateHost == host
+        }
         val health = DownloadHealth.load(context)
         val cooldownHours = DownloadHealth.cooldownHours()
         val usable = candidates.filterNot { candidate ->

@@ -40,6 +40,30 @@ internal object DownloadSources {
 
     fun refresh(context: Context): DownloadSourceCatalog = load(context).also { cached = it }
 
+    /** 生效中的源所覆盖的域名（已排除被禁用的源）。 */
+    fun allowedHosts(context: Context): Set<String> {
+        val off = disabledIds(context)
+        val catalog = catalog(context)
+        val hosts = linkedSetOf<String>()
+        catalog.mirrors.filter { it.name !in off }.forEach { mirror ->
+            hostOf(mirror.prefix)?.let { hosts += it }
+        }
+        catalog.sources.filter { it.id !in off }.forEach { entry -> entry.urls.forEach { hostOf(it)?.let(hosts::add) } }
+        catalog.direct.filter { it.id !in off }.forEach { entry -> entry.urls.forEach { hostOf(it)?.let(hosts::add) } }
+        catalog.custom.filter { it.id !in off }.forEach { entry -> entry.urls.forEach { hostOf(it)?.let(hosts::add) } }
+        return hosts
+    }
+
+    /** 生效中的镜像域名（用于镜像候选过滤）。 */
+    fun allowedMirrorHosts(context: Context): Set<String> {
+        val off = disabledIds(context)
+        return catalog(context).mirrors.filter { it.name !in off }.mapNotNull { hostOf(it.prefix) }.toSet()
+    }
+
+    private fun hostOf(url: String): String? = runCatching {
+        java.net.URI(url).host?.lowercase()?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
     /** 被用户禁用（内置或自定义）的源 id 清单。 */
     fun disabledIds(context: Context): Set<String> {
         val file = File(downloadsDir(context), DISABLED_FILE)
