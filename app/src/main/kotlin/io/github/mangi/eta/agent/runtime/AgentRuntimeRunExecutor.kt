@@ -833,6 +833,10 @@ internal class AgentRuntimeRunExecutor(
      * 收尾清理提醒：把本次任务期间新建/修改的文件列给模型，由它自己决定哪些是无用产物。
      * 判定权留给模型——它自己造的垃圾，它自己最清楚。
      */
+    private val TEMPORARY_NAME_HINTS = listOf(
+        "test", "tmp", "temp", "scratch", "probe", "debug", ".log", "hello", "demo",
+    )
+
     private fun buildCleanupReminder(files: List<io.github.mangi.eta.agent.cleanup.WorkspaceNewFile>): String {
         val limit = io.github.mangi.eta.data.repository.LimitsRepository.limit(
             io.github.mangi.eta.data.model.LimitCatalog.DOWNLOAD_MAX_FILES,
@@ -847,16 +851,28 @@ internal class AgentRuntimeRunExecutor(
                 append(file.relative)
                 append(" (")
                 append(file.sizeBytes)
-                append(" 字节)\n")
+                append(" 字节)")
+                if (looksTemporary(file.relative)) append("  ← 疑似临时/测试产物")
+                append("\n")
             }
             if (overflow > 0) append("- ……另有 $overflow 个文件未列出\n")
             append("\n")
-            append("请判断哪些是本次任务产生、且对用户没有用的（测试脚本、临时日志、探针文件、")
-            append("下载的安装包、构建中间产物等），把它们删掉。\n")
+            append("上面是你本次任务留下的文件。**由你决定**哪些是这次任务产生的、对用户没用的垃圾")
+            append("（测试脚本、临时日志、探针文件、下载的安装包、构建中间产物、重复下载的包等），把它们删掉。\n")
             append("必须保留：交付物、报告、用户需要的文件；以及本次任务之前就存在的文件。\n")
             append("用你自己的文件/终端工具清理，不要动清单之外的文件。\n")
-            append("清完用一句话说明删了哪些、保留了哪些，不要为此重跑业务步骤。")
+            append("清完用一句话说明删了哪些、保留了哪些，不要为此重跑业务步骤。\n")
+            append("如果你判断这些都有用，就直接说“都保留”并给出理由，不要反复纠结。")
         }
+    }
+
+    /** 文件名/路径看起来像临时或测试产物的，就标出来给模型参考。 */
+    private fun looksTemporary(path: String): Boolean {
+        val name = path.substringAfterLast('/').lowercase()
+        return TEMPORARY_NAME_HINTS.any { name.contains(it) } ||
+            path.contains("/build/") || path.contains("/.gradle/") ||
+            path.contains("/__pycache__/") || name.endsWith(".apk") ||
+            name.endsWith(".zip") || name.endsWith(".tar.gz")
     }
 
     private fun teamRoster(expert: io.github.mangi.eta.agent.expert.Expert): String {
