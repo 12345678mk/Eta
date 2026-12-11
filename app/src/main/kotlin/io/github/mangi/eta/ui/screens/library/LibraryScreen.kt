@@ -1,6 +1,10 @@
 package io.github.mangi.eta.ui.screens.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -21,12 +25,15 @@ import io.github.mangi.eta.agent.library.LibraryStore
 import io.github.mangi.eta.data.model.LibraryEntry
 import io.github.mangi.eta.ui.components.FooterHint
 import io.github.mangi.eta.ui.components.ScaffoldPage
+import io.github.mangi.eta.ui.components.TopLayer
+import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -76,7 +83,28 @@ internal fun LibraryScreen(
         }
     }
 
-    ScaffoldPage(title = "资料库", onBack = onBack) {
+    ScaffoldPage(
+        title = "资料库",
+        onBack = onBack,
+        overlay = {
+            editing?.let { target ->
+                LibraryEditSheet(
+                    entry = target,
+                    onDismiss = { editing = null },
+                    onSaved = { saved ->
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                LibraryStore.putEntry(context, saved)
+                            }
+                            message = if (ok) "已保存「${saved.title}」" else "保存失败：文件写入被拒"
+                            editing = null
+                            reload += 1
+                        }
+                    },
+                )
+            }
+        },
+    ) {
         item(key = "library_summary") {
             Card(
                 modifier = Modifier
@@ -333,49 +361,6 @@ internal fun LibraryScreen(
             }
         }
 
-        editing?.let { target ->
-            item(key = "library_edit") {
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text(text = "编辑：${target.title}", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
-                        var body by remember(target.id) { mutableStateOf(target.content) }
-                        BasicTextField(
-                            value = body,
-                            onValueChange = { body = it.take(60_000) },
-                            modifier = Modifier.padding(vertical = 6.dp),
-                            textStyle = textStyle,
-                            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                        )
-                        BasicComponent(
-                            title = "保存修改",
-                            onClick = {
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        LibraryStore.putEntry(
-                                            context,
-                                            target.copy(
-                                                content = body,
-                                                summary = body.trim().take(160),
-                                                chars = body.trim().length,
-                                                updatedAt = System.currentTimeMillis(),
-                                            ),
-                                        )
-                                    }
-                                    editing = null
-                                    reload += 1
-                                }
-                            },
-                        )
-                        BasicComponent(title = "取消", onClick = { editing = null })
-                    }
-                }
-            }
-        }
-
         item(key = "library_footer") {
             FooterHint(
                 text = "资料库位置：workspace/library/entries/*.md，可直接用文件编辑器改；" +
@@ -392,4 +377,80 @@ private fun sourceLabel(source: String): String = when (source) {
     "ai" -> "AI 沉淀"
     "custom" -> "自定义"
     else -> source
+}
+
+/**
+ * 资料库条目编辑抽屉。
+ *
+ * 以前是在列表末尾插一个 item——用户点「编辑」后看不到任何变化（得滚到最底部），
+ * 观感就是「点了没反应」。现在改成底部抽屉，点了立刻弹出来，带字数与保存反馈。
+ */
+@Composable
+private fun LibraryEditSheet(
+    entry: LibraryEntry,
+    onDismiss: () -> Unit,
+    onSaved: (LibraryEntry) -> Unit,
+) {
+    var body by remember(entry.id) { mutableStateOf(entry.content) }
+    TopLayer {
+        GlassBottomSheet(
+            show = true,
+            backdrop = currentGlassOverlayBackdrop(),
+            progressiveBlur = false,
+            title = "编辑 · ${entry.title}",
+            onDismissRequest = onDismiss,
+        ) { innerPadding ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp),
+            ) {
+                Text(
+                    text = "${entry.sourceId} · ${body.length} 字",
+                    fontSize = 11.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                BasicTextField(
+                    value = body,
+                    onValueChange = { body = it.take(60_000) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 180.dp, max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 6.dp),
+                    textStyle = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                )
+                Row(Modifier.padding(top = 10.dp)) {
+                    Text(
+                        text = "保存",
+                        fontSize = 14.sp,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .clickable {
+                                onSaved(
+                                    entry.copy(
+                                        content = body,
+                                        summary = body.trim().take(160),
+                                        chars = body.trim().length,
+                                        updatedAt = System.currentTimeMillis(),
+                                    ),
+                                )
+                            },
+                    )
+                    Text(
+                        text = "取消",
+                        fontSize = 14.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .clickable { onDismiss() },
+                    )
+                }
+            }
+        }
+    }
 }

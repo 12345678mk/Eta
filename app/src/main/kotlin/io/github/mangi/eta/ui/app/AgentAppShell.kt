@@ -124,6 +124,7 @@ internal fun AgentAppShell(
     hasPermissionAttention: Boolean = false,
     onHomeModelSelected: (String) -> Unit = {},
     onOpenCharacter: () -> Unit = {},
+    showUtilityDock: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val pageContent: @Composable () -> Unit = {
@@ -207,16 +208,19 @@ internal fun AgentAppShell(
         }
     }
 
-    if (LocalChatImagePreviewer.current != null) {
-        Box(modifier = modifier.fillMaxSize()) {
+    // 注意：AgentAppRoot 在外层已经套了一层 ChatImagePreviewHost，所以
+    // LocalChatImagePreviewer.current 在这里**恒为非空**，不能拿它当「要不要挂悬浮球」的开关，
+    // 否则工具坞永远进不了 composition（mk49 的悬浮球不显示就是这么来的）。
+    Box(modifier = modifier.fillMaxSize()) {
+        if (LocalChatImagePreviewer.current != null) {
             shellContent()
-        }
-    } else {
-        ChatImagePreviewHost(modifier = modifier) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        } else {
+            ChatImagePreviewHost(modifier = Modifier.fillMaxSize()) {
                 shellContent()
-                io.github.mangi.eta.ui.components.chat.UtilityDock()
             }
+        }
+        if (showUtilityDock) {
+            io.github.mangi.eta.ui.components.chat.UtilityDock()
         }
     }
 }

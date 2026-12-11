@@ -60,6 +60,48 @@ MIUIX_GLASS_USE = re.compile(r"\bMiuixIcons\.Glass\.([A-Za-z0-9_]+)")
 MIUIX_GLASS_IMPORT = re.compile(r"^\s*import\s+top\.yukonga\.miuix\.kmp\.icon\.glass\.([A-Za-z0-9_]+)")
 
 
+def _match_braces(text: str, start: int, max_len: int = 20000) -> str:
+    """从 text[start]（应为 `{`）开始做括号配平，返回整个块（含首尾）。"""
+    depth = 0
+    end = min(len(text), start + max_len)
+    i = start
+    while i < end:
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start : i + 1]
+        i += 1
+    return ""
+
+
+def _lambda_block(text: str, open_paren: int, max_len: int = 20000) -> str:
+    """`item(args) { ... }` 或 `item { ... }`：返回**尾随 lambda** 的块内容。"""
+    depth = 0
+    end = min(len(text), open_paren + max_len)
+    i = open_paren
+    # 先配平参数括号（可能没有）
+    if i < len(text) and text[i] == "(":
+        while i < end:
+            ch = text[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            i += 1
+    # 跳过空白与逗号，找尾随 lambda 的 `{`
+    while i < end and text[i] in " \t\r\n,":
+        i += 1
+    if i < len(text) and text[i] == "{":
+        return _match_braces(text, i, max_len)
+    return ""
+
+
 def kotlin_files() -> list[pathlib.Path]:
     return sorted(SRC.rglob("*.kt"))
 
@@ -148,6 +190,29 @@ def check(paths, top_level, ext_fun, ext_prop, sealed_children, contents, known_
                     known_icons.add(full.split(".")[-1])
 
         local_names = top_level.get(package, set())
+
+        # -1a) BottomSheet/Dialog 组件不能放进 LazyColumn 的 item 里：
+        #      弹层挂在 item 的 composition 上，dismiss 之后残留的层会吃掉整页手势，
+        #      用户看到的就是「配置页滑不动、点哪都没反应」（mk49 实测）。
+        if "item(" in text:
+            for opener in ("GlassBottomSheet(", "GlassDialog(", "GlassTransformPopup(", "ModalBottomSheet("):
+                for match in re.finditer(r"item\s*\(", text):
+                    body = _lambda_block(text, match.end() - 1)
+                    if body and opener in body:
+                        problems.append(
+                            f"{path.relative_to(ROOT)}: {opener} 不能放在 LazyColumn 的 item 里"
+                            f"（会被 item 的 composition 卡住），提到 ScaffoldPage 的 overlay 或页面级"
+                        )
+
+        # -1b) AgentAppRoot 外层已经套了 ChatImagePreviewHost，LocalChatImagePreviewer.current
+        #      在壳内恒为非空——别拿它当「挂不挂常驻悬浮组件」的开关，否则组件永远不出现。
+        for m in re.finditer(r"if\s*\(\s*LocalChatImagePreviewer\.current\s*!=\s*null\s*\)\s*\{", text):
+            block = _lambda_block(text, m.end() - 1)
+            if block and ("UtilityDock(" in block or "FloatingTaskPanel(" in block):
+                problems.append(
+                    f"{path.relative_to(ROOT)}: 常驻悬浮组件挂在 LocalChatImagePreviewer.current 的分支里，"
+                    "该条件在壳内恒为真/恒为假（外层已提供 previewer），组件可能永远不出现"
+                )
 
         # 0) MiuixIcons.Glass.X 漏 import：扩展属性必须单独 import 对应 icon 包
         used_glass = set(MIUIX_GLASS_USE.findall(text))

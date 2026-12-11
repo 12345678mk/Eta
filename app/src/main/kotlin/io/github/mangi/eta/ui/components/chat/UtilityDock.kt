@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,9 +38,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.agent.overlay.panel.AgentTimelineStore
+import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeClient
+import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.state.buildToolsState
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -194,6 +199,8 @@ internal fun UtilityDock() {
 
 @Composable
 private fun TaskDockContent() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state = AgentTimelineStore.state
     if (state.steps.isEmpty()) {
         Text(
@@ -209,11 +216,38 @@ private fun TaskDockContent() {
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = "${state.phase} · 共 ${state.steps.size} 步",
-            fontSize = 13.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${phaseLabel(state.phase)} · 共 ${state.steps.size} 步",
+                fontSize = 13.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.phase == "running") {
+                // 先本地停（界面立刻收手），再异步发取消。
+                Text(
+                    text = "停止任务",
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier
+                        .clickable {
+                            val runId = state.runId
+                            AgentTimelineStore.markStopped()
+                            if (runId.isNotBlank()) {
+                                scope.launch(Dispatchers.IO) {
+                                    runCatching {
+                                        AgentRuntimeClient(context, AndroidAgentLogger).cancelRun(runId)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+        }
         state.steps.forEach { step ->
             Row(
                 Modifier
@@ -317,4 +351,13 @@ private fun ToolDockContent(context: Context) {
             }
         }
     }
+}
+
+/** 运行阶段的中文说法（别再直接暴露 done/failed 这种内部值）。 */
+private fun phaseLabel(phase: String): String = when (phase) {
+    "running" -> "执行中"
+    "done" -> "已完成"
+    "failed" -> "已失败"
+    "stopped" -> "已停止"
+    else -> "空闲"
 }

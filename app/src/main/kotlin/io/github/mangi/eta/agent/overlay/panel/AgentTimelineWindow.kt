@@ -62,15 +62,17 @@ internal object AgentTimelineWindow {
         override fun run() {
             if (!running) return
             runCatching { sync() }
-            handler?.postDelayed(this, 1000)
+            // 只在还有任务在跑时继续轮询；空闲时停掉，别让它一直空转。
+            handler?.postDelayed(this, if (AgentTimelineStore.isShowing()) 1000 else 5000)
         }
     }
 
     private fun sync() {
         val state = AgentTimelineStore.state
-        val show = state.phase == "running" && state.steps.isNotEmpty()
-        if (!show) {
+        if (!AgentTimelineStore.isShowing()) {
             root?.visibility = View.GONE
+            // 任务结束时把展开状态也重置，避免下一次运行直接以大窗形态冒出来。
+            if (state.phase != "running") expanded = false
             return
         }
         if (root == null) create()
@@ -128,6 +130,11 @@ internal object AgentTimelineWindow {
             setPadding(0, 16, 0, 0)
             setOnClickListener {
                 val runId = AgentTimelineStore.state.runId
+                // 先本地标记停止：浮窗立刻收起、计时停住，用户马上有反馈。
+                // 取消请求再异步发出去，失败也不会让浮窗一直挂着。
+                AgentTimelineStore.markStopped()
+                expanded = false
+                runCatching { sync() }
                 if (runId.isNotBlank()) {
                     Thread {
                         runCatching { AgentRuntimeClient(context, AndroidAgentLogger).cancelRun(runId) }

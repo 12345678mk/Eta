@@ -24,8 +24,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun HomeTimelineBar(modifier: Modifier = Modifier) {
     val state = AgentTimelineStore.state
     var tick by remember { mutableStateOf(0L) }
+    // 只在 running 时走计时；任务结束/被停止就退出循环，别一直空转刷时间。
     androidx.compose.runtime.LaunchedEffect(state.runId, state.phase) {
-        while (true) {
+        if (state.phase != "running") return@LaunchedEffect
+        while (AgentTimelineStore.state.phase == "running") {
             kotlinx.coroutines.delay(1000)
             tick = System.currentTimeMillis()
         }

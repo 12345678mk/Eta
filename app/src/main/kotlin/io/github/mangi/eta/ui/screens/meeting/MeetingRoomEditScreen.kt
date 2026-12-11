@@ -71,6 +71,8 @@ internal fun MeetingRoomEditScreen(
     var nameText by remember { mutableStateOf("") }
     var descText by remember { mutableStateOf("") }
     var paramsSeat by remember { mutableStateOf<SeatRef?>(null) }
+    // 模型下拉也必须提升到页面级：GlassBottomSheet 放在 LazyColumn 的 item 里会卡住整页滚动。
+    var pickerSeat by remember { mutableStateOf<SeatRef?>(null) }
     val textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
 
     LaunchedEffect(roomId) {
@@ -127,6 +129,28 @@ internal fun MeetingRoomEditScreen(
                         )
                     }
                 }
+            }
+            pickerSeat?.let { ref ->
+                val current = room ?: return@let
+                val seat = ref.resolve(current) ?: return@let
+                ModelPickerSheet(
+                    seat = seat,
+                    models = models,
+                    onDismiss = { pickerSeat = null },
+                    onPick = { modelId ->
+                        pickerSeat = null
+                        update { room ->
+                            when (ref) {
+                                is SeatRef.Host -> room.copy(host = room.host.copy(modelId = modelId))
+                                is SeatRef.Member -> room.copy(
+                                    members = room.members.toMutableList().also { list ->
+                                        list[ref.index] = list[ref.index].copy(modelId = modelId)
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
             }
         },
     ) {
@@ -255,10 +279,9 @@ internal fun MeetingRoomEditScreen(
                 Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     SeatRow(
                         seat = current.host,
+                        displayName = expertName(experts, current.host.role),
                         models = models,
-                        onPickModel = { modelId ->
-                            update { it.copy(host = it.host.copy(modelId = modelId)) }
-                        },
+                        onOpenPicker = { pickerSeat = SeatRef.Host },
                         onOpenParams = { paramsSeat = SeatRef.Host },
                     )
                 }
@@ -270,15 +293,9 @@ internal fun MeetingRoomEditScreen(
                     Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         SeatRow(
                             seat = seat,
+                            displayName = expertName(experts, seat.role),
                             models = models,
-                            onPickModel = { modelId ->
-                                update { room ->
-                                    room.copy(
-                                        members = room.members.toMutableList()
-                                            .also { list -> list[index] = list[index].copy(modelId = modelId) },
-                                    )
-                                }
-                            },
+                            onOpenPicker = { pickerSeat = SeatRef.Member(index) },
                             onOpenParams = { paramsSeat = SeatRef.Member(index) },
                         )
                         BasicComponent(
@@ -318,6 +335,10 @@ internal fun MeetingRoomEditScreen(
     }
 }
 
+/** 角色 id → 专家中文名；查不到就退回 id，避免显示空白。 */
+private fun expertName(experts: List<Pair<String, String>>, role: String): String =
+    experts.firstOrNull { it.first == role }?.second?.takeIf { it.isNotBlank() } ?: role
+
 /** 席位引用：主持人 or 第 index 位成员。 */
 private sealed interface SeatRef {
     data object Host : SeatRef
@@ -336,11 +357,11 @@ private sealed interface SeatRef {
 @Composable
 private fun SeatRow(
     seat: MeetingSeat,
+    displayName: String,
     models: List<MeetingModelOption>,
-    onPickModel: (String) -> Unit,
+    onOpenPicker: () -> Unit,
     onOpenParams: () -> Unit,
 ) {
-    var showModelPicker by remember { mutableStateOf(false) }
     val option = models.firstOrNull { it.modelId == seat.modelId }
     val modelText = when {
         seat.modelId.isBlank() -> "跟随当前会话模型"
@@ -353,7 +374,7 @@ private fun SeatRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = seat.role,
+                    text = displayName,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MiuixTheme.colorScheme.onSurface,
@@ -367,7 +388,7 @@ private fun SeatRow(
             Row(
                 modifier = Modifier
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                    .clickable { showModelPicker = true }
+                    .clickable { onOpenPicker() }
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -411,17 +432,6 @@ private fun SeatRow(
             )
         }
 
-        if (showModelPicker) {
-            ModelPickerSheet(
-                seat = seat,
-                models = models,
-                onDismiss = { showModelPicker = false },
-                onPick = { modelId ->
-                    showModelPicker = false
-                    onPickModel(modelId)
-                },
-            )
-        }
     }
 }
 

@@ -356,6 +356,8 @@ fun AgentAppRoot(
         }
         AgentAppShell(
             currentRoute = route,
+            // 工具坞只在首页挂：二级页有自己的整页布局，浮球会压住顶栏按钮。
+            showUtilityDock = isHome,
             isCurrentRoute = backStack.lastOrNull() == route,
             conversationPaneState = agentState.conversationPaneState,
             isConversationPaneOpen = conversationPaneOpen,

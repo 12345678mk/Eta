@@ -184,6 +184,21 @@ internal object AgentPromptBuilder {
                 )
             )
         }
+        // 本机能力一览：把用户可见的界面能力说清楚，不然模型被问「有没有 xx」时只能瞎答。
+        // 工具坞/资料库/会议室/下载源都是这轮改版新增的，模型不知道就等于不存在。
+        messages.put(
+            systemMessage(
+                "本机能力速查（供你回答用户「能不能/在哪」类问题，不要编造不存在的功能）：\n" +
+                    "- 资料库：已入库的专家正文、技能文档与用户资料，你能用 library_search 检索、library_read 读取；" +
+                    "用户可在 设置→资料库 编辑条目或点「从专家与技能重新同步进库」。\n" +
+                    "- 工具坞：聊天页右侧的悬浮球，点开是半屏抽屉，里面能看任务步骤、开关各工具；" +
+                    "用户关掉的工具本轮就不会出现在你的工具列表里，不要假装还能调用。\n" +
+                    "- 会议室：多角色协作的席位配置（主持人+成员、各自模型/参数/写入范围），" +
+                    "你在团队模式下用 subagent 派活、用 meeting_stage 推进阶段；阶段 id 以房间提示词里列出的为准。\n" +
+                    "- 下载源：download 工具带域名白名单、镜像竞速与 sha256 校验，用户可在 设置→下载源 看每条源的健康状态并禁用。\n" +
+                    "- 限制：设置→限制 里可调上下文/子代理/终端等各项上限，超限的行为以当前配置为准。"
+            ),
+        )
         roleplayContext?.personaMessage()?.let(messages::put)
         buildMemorySystemMessage(memoryContext, writable = roleplayContext == null)?.let(messages::put)
         buildSkillSystemMessage(skillContext)?.let(messages::put)

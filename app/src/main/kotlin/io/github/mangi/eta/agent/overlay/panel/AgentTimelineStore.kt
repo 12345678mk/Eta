@@ -50,6 +50,32 @@ internal object AgentTimelineStore {
         state = State()
     }
 
+    /**
+     * 用户点了「停止任务」：**先改状态再发取消**。
+     *
+     * 取消是异步的（要 bind 服务、等服务回执），期间如果状态还是 running，
+     * 浮窗就会继续显示、计时继续走——用户看到的就是「点了没反应」。
+     * 这里立刻把 phase 置为 stopped，所有依赖 running 的界面立即收手。
+     */
+    fun markStopped(reason: String = "用户停止") {
+        val current = state
+        if (current.phase != "running") return
+        state = current.copy(
+            phase = "stopped",
+            steps = (current.steps + Step(
+                key = "stop",
+                kind = Kind.RUN,
+                title = "已停止",
+                detail = reason,
+                status = Status.INFO,
+            )).takeLast(MAX_STEPS),
+            lastEventAt = System.currentTimeMillis(),
+        )
+    }
+
+    /** 任务已结束（done/failed/stopped）或没有任何步骤时，浮层就该消失。 */
+    fun isShowing(): Boolean = state.phase == "running" && state.steps.isNotEmpty()
+
     fun onEvent(runId: String, event: AgentEvent) {
         val now = System.currentTimeMillis()
         if (state.runId != runId) {
