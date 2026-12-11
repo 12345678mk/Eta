@@ -25,6 +25,9 @@ internal object ProposalsStore {
     const val TYPE_MEMBER = "member"
     const val TYPE_LIBRARY_ITEM = "library_item"
 
+    /** 上限申请：批准后只改**该会话**的上限，别的会话不受影响。 */
+    const val TYPE_LIMIT_REQUEST = "limit_request"
+
     fun list(context: Context): List<JSONObject> {
         val raw = prefs(context).getString(KEY, "[]") ?: "[]"
         val array = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
@@ -56,7 +59,32 @@ internal object ProposalsStore {
     fun approve(context: Context, proposal: JSONObject): String = when (proposal.optString("type")) {
         TYPE_MEMBER -> approveMember(context, proposal)
         TYPE_LIBRARY_ITEM -> approveLibraryItem(context, proposal)
+        TYPE_LIMIT_REQUEST -> approveLimitRequest(context, proposal)
         else -> "未知的提议类型：${proposal.optString("type")}"
+    }
+
+    /**
+     * 上限申请落地：写进会话级覆盖，只影响发起申请的那次会话。
+     * 会话 id 丢了就退化为全局设置，避免申请白批。
+     */
+    private fun approveLimitRequest(context: Context, proposal: JSONObject): String {
+        val key = proposal.optString("key").trim()
+        val definition = io.github.mangi.eta.data.model.LimitCatalog.find(key)
+            ?: return "限额项不存在：$key"
+        val value = definition.clamp(proposal.optInt("value", definition.defaultValue))
+        val conversationId = proposal.optString("conversationId").trim()
+        return if (conversationId.isNotEmpty() &&
+            io.github.mangi.eta.data.repository.LimitsRepository.setSessionLimit(conversationId, key, value)
+        ) {
+            "已把本次会话的「${definition.title}」提到 $value${definition.unit}（只影响这次会话）"
+        } else {
+            runCatching {
+                kotlinx.coroutines.runBlocking {
+                    io.github.mangi.eta.data.repository.LimitsRepository.setLimit(key, value)
+                }
+            }
+            "会话 id 缺失，已改为全局生效：${definition.title} = $value${definition.unit}"
+        }
     }
 
     private fun approveMember(context: Context, proposal: JSONObject): String {

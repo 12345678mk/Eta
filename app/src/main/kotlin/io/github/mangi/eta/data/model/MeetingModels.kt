@@ -26,12 +26,18 @@ internal data class MeetingSeat(
     val params: SeatParams = SeatParams(),
 )
 
-/** 会议预算。 */
+/**
+ * 会议预算。
+ *
+ * 0 = 跟随「设置 → 限制」里的会议室上限（推荐，改一处全局生效）；
+ * 非 0 = 这个房间单独定值，优先于限制页。
+ * AI 可以在额度不够时用 `request_limit` 申请提高，用户批准后只影响本次会话。
+ */
 internal data class MeetingBudget(
-    val maxCalls: Int = 12,
-    val maxTokens: Int = 200_000,
-    val parallel: Int = 4,
-    val maxMembers: Int = 8,
+    val maxCalls: Int = 0,
+    val maxTokens: Int = 0,
+    val parallel: Int = 0,
+    val maxMembers: Int = 0,
 )
 
 /** 流程模板的一个阶段。 */
@@ -65,6 +71,13 @@ internal data class MeetingRoom(
     val members: List<MeetingSeat> = emptyList(),
     /** ask = 每次增员都要用户批准；auto = 房间允许自主增员（留审计）。 */
     val memberApproval: String = "ask",
+    /**
+     * 团长自主权：true 时主智能体可以直接自己动手干活，不必把活全派给成员。
+     *
+     * 默认 false（保持「团长只调度」的旧行为）；由用户在会议室配置页打开。
+     * 打开后仍可派发，只是不再被强制要求派发。
+     */
+    val hostAutonomy: Boolean = false,
     val budget: MeetingBudget = MeetingBudget(),
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,

@@ -305,6 +305,13 @@ internal object LibraryStore {
 
     /** 自定义资料：用户或 AI 提议入库的内容。 */
     fun putEntry(context: Context, entry: LibraryEntry): Boolean {
+        // 条目总数上限走「设置 → 限制 → 资料库条目上限」；覆盖已有条目不占新名额。
+        val maxEntries = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.LIBRARY_MAX_ENTRIES,
+        )
+        val existing = index(context).entries
+        val isNew = existing.none { it.id == entry.id }
+        if (isNew && existing.size >= maxEntries) return false
         val file = File(entriesDir(context), "${entry.id}.md")
         val ok = runCatching { file.writeText(renderEntry(entry), Charsets.UTF_8) }.isSuccess
         if (ok) {

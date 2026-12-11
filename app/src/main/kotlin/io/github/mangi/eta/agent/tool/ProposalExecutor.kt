@@ -13,13 +13,55 @@ import org.json.JSONObject
 internal object AgentProposalToolCatalog {
     const val PROPOSE_MEMBER = "propose_member"
     const val PROPOSE_LIBRARY_ITEM = "propose_library_item"
+    const val REQUEST_LIMIT = "request_limit"
 
-    val names = setOf(PROPOSE_MEMBER, PROPOSE_LIBRARY_ITEM)
+    val names = setOf(PROPOSE_MEMBER, PROPOSE_LIBRARY_ITEM, REQUEST_LIMIT)
 
     fun appendTo(tools: JSONArray) {
         tools.put(memberSchema())
         tools.put(libraryItemSchema())
+        tools.put(requestLimitSchema())
     }
+
+    /**
+     * 上限申请：当前会话的额度不够时，向用户申请提高某一项上限。
+     * 批准后只影响**本次会话**，别的会话不受影响。
+     */
+    private fun requestLimitSchema(): JSONObject = AgentToolSchema.function(
+        name = REQUEST_LIMIT,
+        description = "当前会话的某项上限/预算不够用时，向用户申请提高它。" +
+            "提交后进入待批准队列，用户同意后本次会话立刻按新值执行；被拒绝就继续用原值。" +
+            "额度够用就不要申请。key 必须取限额表里的键名，例如 room.maxCalls、room.maxTokens、terminal.outputChars。",
+        parameters = JSONObject()
+            .put("type", "object")
+            .put("properties", JSONObject()
+                .put(
+                    "key",
+                    JSONObject()
+                        .put("type", "string")
+                        .put("minLength", 1)
+                        .put("maxLength", 64)
+                        .put("description", "要调整的限额键名，如 room.maxCalls。"),
+                )
+                .put(
+                    "value",
+                    JSONObject()
+                        .put("type", "integer")
+                        .put("minimum", 0)
+                        .put("maximum", 200_000_000)
+                        .put("description", "申请的新值（整数）。"),
+                )
+                .put(
+                    "reason",
+                    JSONObject()
+                        .put("type", "string")
+                        .put("minLength", 1)
+                        .put("maxLength", 500)
+                        .put("description", "为什么需要提高：任务规模、还差多少、用来做什么。"),
+                ))
+            .put("required", JSONArray().put("key").put("value").put("reason"))
+            .put("additionalProperties", false),
+    )
 
     private fun memberSchema(): JSONObject = AgentToolSchema.function(
         name = PROPOSE_MEMBER,
@@ -142,6 +184,7 @@ internal class ProposalExecutor(private val context: Context) {
     fun execute(toolName: String, args: JSONObject): String = when (toolName) {
         AgentProposalToolCatalog.PROPOSE_MEMBER -> proposeMember(args)
         AgentProposalToolCatalog.PROPOSE_LIBRARY_ITEM -> proposeLibraryItem(args)
+        AgentProposalToolCatalog.REQUEST_LIMIT -> requestLimit(args)
         else -> JSONObject().put("ok", false).put("code", "UNKNOWN_PROPOSAL_TOOL").toString()
     }
 
@@ -170,6 +213,49 @@ internal class ProposalExecutor(private val context: Context) {
             .put("status", "pending_approval")
             .put("ts", proposal.optLong("ts"))
             .put("message", "已向用户提议新增成员「$name」，等用户批准后才入席；请继续用现有成员推进，不要等待。")
+            .toString()
+    }
+
+    private fun requestLimit(args: JSONObject): String {
+        val key = args.optString("key").trim()
+        val reason = args.optString("reason").trim()
+        val definition = io.github.mangi.eta.data.model.LimitCatalog.find(key)
+            ?: return JSONObject()
+                .put("ok", false)
+                .put("code", "UNKNOWN_LIMIT_KEY")
+                .put("message", "没有这个限额项：$key。可用键名见系统提示里的限额表。")
+                .toString()
+        val requested = args.optInt("value", definition.defaultValue)
+        val clamped = definition.clamp(requested)
+        val current = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            key,
+            io.github.mangi.eta.agent.expert.CurrentConversation.id,
+        )
+        if (clamped <= current) {
+            return JSONObject()
+                .put("ok", false)
+                .put("code", "NOT_AN_INCREASE")
+                .put("current", current)
+                .put("message", "申请值 $clamped 不高于当前值 $current，无需申请。")
+                .toString()
+        }
+        val payload = JSONObject()
+            .put("conversationId", io.github.mangi.eta.agent.expert.CurrentConversation.id)
+            .put("key", key)
+            .put("title", definition.title)
+            .put("value", clamped)
+            .put("current", current)
+            .put("unit", definition.unit)
+            .put("reason", reason)
+        val proposal = ProposalsStore.add(context, ProposalsStore.TYPE_LIMIT_REQUEST, payload)
+        return JSONObject()
+            .put("ok", true)
+            .put("status", "pending_approval")
+            .put("ts", proposal.optLong("ts"))
+            .put("current", current)
+            .put("requested", clamped)
+            .put("message", "已向用户申请把「${definition.title}」从 $current${definition.unit} 提到 " +
+                "$clamped${definition.unit}，等用户批准后本次会话生效；先按现有额度继续，不要空等。")
             .toString()
     }
 

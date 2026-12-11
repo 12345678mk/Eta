@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ScreenshotMonitor
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SwapVert
@@ -136,6 +137,7 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "library_read" -> Icons.Rounded.Description
     "propose_member" -> Icons.Rounded.AccountTree
     "propose_library_item" -> Icons.Rounded.EditNote
+    "request_limit" -> Icons.Rounded.Speed
     "meeting_stage" -> Icons.Rounded.Schedule
     "propose_expert" -> Icons.Rounded.Psychology
     "conversation_history" -> Icons.AutoMirrored.Rounded.MenuBook

@@ -94,6 +94,16 @@ internal object MeetingRuntimeBridge {
                 seat.params.thinking.takeIf { it.isNotBlank() && it != "off" }?.let { append("[思考:").append(it).append("]") }
                 append(" ")
             }
+            append("\n")
+            if (room.hostAutonomy) {
+                append("团长自主权：已开启。你可以直接自己动手完成任务（读写文件、跑命令、抓网页等），")
+                append("不必把每一步都派给成员；派发只是手段之一，用不用你判断。")
+                append("当成员更合适时照常派发，不要为了派发而派发。")
+            } else {
+                append("团长自主权：未开启。默认把执行工作派给成员，你负责拆解、调度、验收；")
+                append("确实需要你自己动手时，先说明理由，或让用户在会议室配置里打开「团长可自主执行」。")
+            }
+            append("\n额度：额度不够时用 request_limit 向用户申请提高（批准后只影响本次会话），不要因为额度小而偷偷缩水交付。")
             append("\n</meeting_room>")
         }
     }

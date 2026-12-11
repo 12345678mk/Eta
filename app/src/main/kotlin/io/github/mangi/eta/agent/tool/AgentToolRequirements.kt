@@ -44,7 +44,8 @@ internal object AgentToolRequirements {
             "skills_list", "skills_read", "skills_read_resource", "skills_list_curated",
             "skills_inspect_github", "skills_install_from_github",
             "generate_image", "ask_user", "propose_expert", "update_task_list",
-            "library_search", "library_read", "propose_member", "propose_library_item", "meeting_stage",
+            "library_search", "library_read", "propose_member", "propose_library_item",
+            "request_limit", "meeting_stage",
         )
         register(
             RootRequirement.PARTIAL,

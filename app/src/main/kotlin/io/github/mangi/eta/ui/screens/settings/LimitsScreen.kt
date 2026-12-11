@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,12 @@ internal fun LimitsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val overrides by LimitsRepository.limitsFlow().collectAsStateWithLifecycle(initialValue = emptyMap())
+    // AI 申请、用户批准后的会话级覆盖：只影响当前这次会话。
+    val conversationId = io.github.mangi.eta.agent.expert.CurrentConversation.id
+    var sessionOverrides by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    LaunchedEffect(conversationId) {
+        sessionOverrides = LimitsRepository.sessionOverrides(conversationId)
+    }
     var editingKey by remember { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf("") }
     val textStyle = TextStyle(fontSize = 15.sp, color = MiuixTheme.colorScheme.onSurface)
@@ -50,6 +57,33 @@ internal fun LimitsScreen(
     }
 
     ScaffoldPage(title = "限制", onBack = onBack) {
+        if (sessionOverrides.isNotEmpty()) {
+            item(key = "limits_session") {
+                Card(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 12.dp),
+                ) {
+                    BasicComponent(
+                        title = "本次会话已批准的提额（${sessionOverrides.size} 项）",
+                        summary = sessionOverrides.entries.joinToString("\n") { (key, value) ->
+                            val definition = LimitCatalog.find(key)
+                            "${definition?.title ?: key}：$value${definition?.unit.orEmpty()}"
+                        } + "\n这些只影响当前会话；点下面按钮可撤销。",
+                        enabled = false,
+                    )
+                    BasicComponent(
+                        title = "撤销本次会话的全部提额",
+                        summary = "恢复成「限制」页里的值",
+                        onClick = {
+                            LimitsRepository.clearSessionLimits(conversationId)
+                            sessionOverrides = emptyMap()
+                        },
+                    )
+                }
+            }
+        }
+
         item(key = "limits_reset") {
             Card(
                 modifier = Modifier
@@ -72,7 +106,8 @@ internal fun LimitsScreen(
         LimitCatalog.groups().forEach { group ->
             item(key = "limit_group_$group") { SmallTitle(group) }
             LimitCatalog.inGroup(group).forEach { definition ->
-                val current = overrides[definition.key] ?: definition.defaultValue
+                val sessionValue = sessionOverrides[definition.key]
+                val current = sessionValue ?: overrides[definition.key] ?: definition.defaultValue
                 val active = LimitCatalog.isActive(definition.key)
                 val editing = editingKey == definition.key
                 item(key = "limit_${definition.key}") {
@@ -84,7 +119,8 @@ internal fun LimitsScreen(
                         BasicComponent(
                             title = definition.title,
                             summary = if (active) {
-                                "${current}${definition.unit} · ${definition.summary}"
+                                "${current}${definition.unit} · ${definition.summary}" +
+                                    (if (sessionValue != null) "（本次会话已提额）" else "")
                             } else {
                                 "${current}${definition.unit} · ${definition.summary}（对应功能尚未落地，暂不可改）"
                             },

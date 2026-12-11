@@ -30,10 +30,21 @@ internal class DownloadExecutor(
 
     /** 同步入口：工具执行器不是挂起上下文。 */
     fun execute(args: JSONObject): String = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
-        executeSuspend(args)
+        val timeoutSec = LimitsRepository.limit(LimitCatalog.DOWNLOAD_TIMEOUT_SEC).coerceAtLeast(10)
+        runCatching {
+            kotlinx.coroutines.withTimeout(timeoutSec * 1_000L) { executeSuspend(args) }
+        }.getOrElse { error ->
+            if (error is kotlinx.coroutines.TimeoutCancellationException) {
+                error("DOWNLOAD_TIMEOUT", "下载超过 ${timeoutSec} 秒未完成，已中止。可在「设置 → 限制 → 下载超时」调大。")
+            } else {
+                error("DOWNLOAD_FAILED", error.message ?: "下载失败")
+            }
+        }
     }
 
     suspend fun executeSuspend(args: JSONObject): String = withContext(Dispatchers.IO) {
+        // 单次下载总超时走「设置 → 限制」，默认 600 秒；超时按可重试失败返回。
+        val timeoutSec = LimitsRepository.limit(LimitCatalog.DOWNLOAD_TIMEOUT_SEC)
         val url = args.optString("url").trim()
         if (url.isEmpty()) {
             return@withContext error("DOWNLOAD_URL_REQUIRED", "请提供要下载的 URL")

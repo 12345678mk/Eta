@@ -257,10 +257,43 @@ internal fun MeetingRoomEditScreen(
             }
             item(key = "room_budget") {
                 Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    // 四项预算全部可改：0 = 跟随「设置 → 限制」，非 0 = 这个房间单独定值。
+                    BudgetEditableRow(
+                        title = "调用上限",
+                        unit = "次",
+                        value = current.budget.maxCalls,
+                        limitKey = io.github.mangi.eta.data.model.LimitCatalog.ROOM_MAX_CALLS,
+                        onSave = { next -> update { room -> room.copy(budget = room.budget.copy(maxCalls = next)) } },
+                    )
+                    BudgetEditableRow(
+                        title = "token 上限",
+                        unit = "token",
+                        value = current.budget.maxTokens,
+                        limitKey = io.github.mangi.eta.data.model.LimitCatalog.ROOM_MAX_TOKENS,
+                        onSave = { next -> update { room -> room.copy(budget = room.budget.copy(maxTokens = next)) } },
+                    )
+                    BudgetEditableRow(
+                        title = "并发上限",
+                        unit = "人",
+                        value = current.budget.parallel,
+                        limitKey = io.github.mangi.eta.data.model.LimitCatalog.ROOM_PARALLEL,
+                        onSave = { next -> update { room -> room.copy(budget = room.budget.copy(parallel = next)) } },
+                    )
+                    BudgetEditableRow(
+                        title = "成员上限",
+                        unit = "人",
+                        value = current.budget.maxMembers,
+                        limitKey = io.github.mangi.eta.data.model.LimitCatalog.ROOM_MAX_MEMBERS,
+                        onSave = { next -> update { room -> room.copy(budget = room.budget.copy(maxMembers = next)) } },
+                    )
                     BasicComponent(
-                        title = "预算",
-                        summary = "调用 ${current.budget.maxCalls} · token ${current.budget.maxTokens} · 并行 ${current.budget.parallel} · 成员上限 ${current.budget.maxMembers}",
-                        enabled = false,
+                        title = "团长自主执行：${if (current.hostAutonomy) "已开启（可自己动手）" else "已关闭（只调度）"}",
+                        summary = if (current.hostAutonomy) {
+                            "主智能体可以直接读写文件、跑命令，不必把每步都派给成员"
+                        } else {
+                            "默认把执行派给成员；打开后主智能体也能自己干活"
+                        },
+                        onClick = { update { it.copy(hostAutonomy = !it.hostAutonomy) } },
                     )
                     BasicComponent(
                         title = "增员策略：${if (current.memberApproval == "auto") "允许自主增员" else "每次增员都需你批准"}",
@@ -333,6 +366,86 @@ internal fun MeetingRoomEditScreen(
                 text = "会议室保存在 workspace/rooms/*.json；模型与参数只影响该席位，" +
                     "未自定义的项跟随当前会话模型。标灰的模型是供应商没配 Key 或已停用，选了必然失败。",
             )
+        }
+    }
+}
+
+/**
+ * 一行可编辑预算：点开出现数字输入，0 表示跟随「设置 → 限制」。
+ *
+ * 上限来自 LimitCatalog，所以「房间自己定」也不能越过全局安全范围；
+ * 需要更大额度就靠 AI 提交上限申请、由用户在待批准页点头。
+ */
+@Composable
+private fun BudgetEditableRow(
+    title: String,
+    unit: String,
+    value: Int,
+    limitKey: String,
+    onSave: (Int) -> Unit,
+) {
+    val definition = io.github.mangi.eta.data.model.LimitCatalog.find(limitKey)
+    val max = definition?.maxValue ?: Int.MAX_VALUE
+    val followValue = io.github.mangi.eta.data.repository.LimitsRepository.limit(limitKey)
+    var editing by remember { mutableStateOf(false) }
+    var text by remember(value) { mutableStateOf(if (value > 0) value.toString() else "") }
+    val parsed = text.toIntOrNull()
+    val clamped = (parsed ?: 0).coerceIn(0, max)
+
+    BasicComponent(
+        title = title,
+        summary = if (value > 0) {
+            "$value$unit · 本房间单独设定（点一下改）"
+        } else {
+            "跟随限制：$followValue$unit（点一下单独设定）"
+        },
+        onClick = { editing = !editing },
+    )
+    if (editing) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            BasicTextField(
+                value = text,
+                onValueChange = { raw -> text = raw.filter { it.isDigit() }.take(9) },
+                modifier = Modifier.padding(vertical = 6.dp),
+                textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                decorationBox = { inner ->
+                    if (text.isBlank()) {
+                        Text(
+                            "留空或填 0 = 跟随限制（$followValue$unit）",
+                            fontSize = 13.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    inner()
+                },
+            )
+            Text(
+                text = "范围 0–$max$unit · 0 表示跟随限制页",
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Row {
+                Text(
+                    text = "保存",
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .clickable {
+                            onSave(clamped)
+                            editing = false
+                        },
+                )
+                Text(
+                    text = "取消",
+                    fontSize = 13.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .clickable { editing = false },
+                )
+            }
         }
     }
 }

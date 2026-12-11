@@ -89,6 +89,7 @@ internal object MeetingRoomStore {
         .put("host", renderSeat(room.host))
         .put("members", JSONArray().also { array -> room.members.forEach { array.put(renderSeat(it)) } })
         .put("memberApproval", room.memberApproval)
+        .put("hostAutonomy", room.hostAutonomy)
         .put(
             "budget",
             JSONObject()
@@ -142,16 +143,23 @@ internal object MeetingRoomStore {
                 (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map { parseSeat(it) }
             }.orEmpty(),
             memberApproval = root.optString("memberApproval").trim().ifEmpty { "ask" },
+            hostAutonomy = root.optBoolean("hostAutonomy", false),
             budget = MeetingBudget(
-                maxCalls = budgetJson?.optInt("maxCalls", 12) ?: 12,
-                maxTokens = budgetJson?.optInt("maxTokens", 200_000) ?: 200_000,
-                parallel = budgetJson?.optInt("parallel", 4) ?: 4,
-                maxMembers = budgetJson?.optInt("maxMembers", 8) ?: 8,
+                // 老房间存的是旧默认值（12 / 20 万 / 4 / 8），这些值当年是写死的；
+                // 读到时归一成 0（跟随限制页），否则用户会一直被低额度卡着。
+                maxCalls = normalizeLegacy(budgetJson?.optInt("maxCalls", 0) ?: 0, 12),
+                maxTokens = normalizeLegacy(budgetJson?.optInt("maxTokens", 0) ?: 0, 200_000),
+                parallel = normalizeLegacy(budgetJson?.optInt("parallel", 0) ?: 0, 4),
+                maxMembers = normalizeLegacy(budgetJson?.optInt("maxMembers", 0) ?: 0, 8),
             ),
             createdAt = root.optLong("createdAt", 0L),
             updatedAt = root.optLong("updatedAt", 0L),
         )
     }
+
+    /** 旧默认值一律视为「跟随限制页」，只保留用户自己改过的值。 */
+    private fun normalizeLegacy(value: Int, legacyDefault: Int): Int =
+        if (value == legacyDefault) 0 else value
 
     private fun parseSeat(json: JSONObject?): MeetingSeat {
         if (json == null) return MeetingSeat(role = "analyst")

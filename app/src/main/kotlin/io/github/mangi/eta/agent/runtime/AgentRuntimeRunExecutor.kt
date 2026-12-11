@@ -150,10 +150,19 @@ internal class AgentRuntimeRunExecutor(
                 .distinct()
             // 团队来源有两种：绑定团队专家，或设了默认会议室——两者都启用团队机制。
             val isTeamSession = activeExpert?.type == "team" || meetingRoom != null
+            // 预算优先级：房间自己定值 > 专家自带 > 「限制」页（含 AI 申请、用户批准后的会话级覆盖）。
             val teamBudgetTokens = meetingRoom?.budget?.maxTokens?.takeIf { it > 0 }
-                ?: (activeExpert?.budgetTokens ?: 0)
+                ?: (activeExpert?.budgetTokens ?: 0).takeIf { it > 0 }
+                ?: io.github.mangi.eta.data.repository.LimitsRepository.limit(
+                    io.github.mangi.eta.data.model.LimitCatalog.ROOM_MAX_TOKENS,
+                    boundConversationId,
+                )
             val teamMaxMemberCalls = meetingRoom?.budget?.maxCalls?.takeIf { it > 0 }
-                ?: (activeExpert?.maxMemberCalls ?: 0)
+                ?: (activeExpert?.maxMemberCalls ?: 0).takeIf { it > 0 }
+                ?: io.github.mangi.eta.data.repository.LimitsRepository.limit(
+                    io.github.mangi.eta.data.model.LimitCatalog.ROOM_MAX_CALLS,
+                    boundConversationId,
+                )
             var teamTokensUsed = 0
             var teamMemberCalls = 0
             var teamBudgetExceeded = false

@@ -68,7 +68,9 @@ internal fun ProposalsScreen(
         }
 
         proposals.forEach { proposal ->
-            val isMember = proposal.optString("type") == ProposalsStore.TYPE_MEMBER
+            val type = proposal.optString("type")
+            val isMember = type == ProposalsStore.TYPE_MEMBER
+            val isLimit = type == ProposalsStore.TYPE_LIMIT_REQUEST
             item(key = "proposal_${proposal.optLong("ts")}") {
                 Card(
                     modifier = Modifier
@@ -76,23 +78,29 @@ internal fun ProposalsScreen(
                         .padding(bottom = 10.dp),
                 ) {
                     BasicComponent(
-                        title = if (isMember) {
-                            "新增成员：${proposal.optString("name")}"
-                        } else {
-                            "沉淀资料：${proposal.optString("title")}"
+                        title = when {
+                            isMember -> "新增成员：${proposal.optString("name")}"
+                            isLimit -> "提高上限：${proposal.optString("title")}"
+                            else -> "沉淀资料：${proposal.optString("title")}"
                         },
-                        summary = if (isMember) {
-                            "会议室 ${proposal.optString("roomId")} · 工具 ${proposal.optJSONArray("tools")?.length() ?: 0} 项" +
+                        summary = when {
+                            isMember -> "会议室 ${proposal.optString("roomId")} · 工具 ${proposal.optJSONArray("tools")?.length() ?: 0} 项" +
                                 "\n理由：${proposal.optString("reason")}"
-                        } else {
-                            "理由：${proposal.optString("reason")}" +
+                            isLimit -> "本次会话：${proposal.optInt("current")}${proposal.optString("unit")} → " +
+                                "${proposal.optInt("value")}${proposal.optString("unit")}（${proposal.optString("key")}）" +
+                                "\n理由：${proposal.optString("reason")}"
+                            else -> "理由：${proposal.optString("reason")}" +
                                 "\n${proposal.optString("content").take(120)}"
                         },
                         enabled = false,
                     )
                     BasicComponent(
                         title = "同意并生效",
-                        summary = if (isMember) "成员入席并可被派发" else "写入资料库，之后任何会话可检索",
+                        summary = when {
+                            isMember -> "成员入席并可被派发"
+                            isLimit -> "本次会话立刻按新上限执行，其它会话不受影响"
+                            else -> "写入资料库，之后任何会话可检索"
+                        },
                         onClick = {
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {

@@ -35,9 +35,19 @@ internal object PublicWebSearch {
     const val MAX_QUERY_CHARS = 2_000
     const val MAX_URL_CHARS = 8_192
     const val MAX_HTML_CHARS = 512_000
-    private const val MAX_TITLE_CHARS = 512
-    private const val MAX_SNIPPET_CHARS = 1_200
-    private const val MAX_RESULT_CHARS = 24_000
+    // 这三个长度都走「设置 → 限制」，改完立刻生效；常量只作为取值失败时的兜底。
+    private val MAX_TITLE_CHARS: Int
+        get() = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.WEB_SEARCH_TITLE_CHARS,
+        )
+    private val MAX_SNIPPET_CHARS: Int
+        get() = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.WEB_SEARCH_SNIPPET_CHARS,
+        )
+    private val MAX_RESULT_CHARS: Int
+        get() = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.WEB_SEARCH_RESULT_CHARS,
+        )
     private const val MAX_RESULT_BLOCKS = 100
     private const val SEARCH_ENDPOINT = "https://html.duckduckgo.com/html/"
 

@@ -51,7 +51,11 @@ internal class AgentWebTools(
 
     private fun search(args: JSONObject): JSONObject {
         val limit = args.optInt("max_results", 5)
-        val query = args.getString("query")
+        // 搜索词长度走「设置 → 限制」，超长直接截断而不是报错。
+        val maxQueryChars = io.github.mangi.eta.data.repository.LimitsRepository.limit(
+            io.github.mangi.eta.data.model.LimitCatalog.WEB_SEARCH_QUERY_CHARS,
+        )
+        val query = args.getString("query").take(maxQueryChars)
         val config = runtimeConfig()
         val page = searchWithFallback(config, query, limit)
         val results = JSONArray()

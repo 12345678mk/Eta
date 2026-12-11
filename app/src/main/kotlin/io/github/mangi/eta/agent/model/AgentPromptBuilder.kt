@@ -196,7 +196,11 @@ internal object AgentPromptBuilder {
                     "- 会议室：多角色协作的席位配置（主持人+成员、各自模型/参数/写入范围），" +
                     "你在团队模式下用 subagent 派活、用 meeting_stage 推进阶段；阶段 id 以房间提示词里列出的为准。\n" +
                     "- 下载源：download 工具带域名白名单、镜像竞速与 sha256 校验，用户可在 设置→下载源 看每条源的健康状态并禁用。\n" +
-                    "- 限制：设置→限制 里可调上下文/子代理/终端等各项上限，超限的行为以当前配置为准。"
+                    "- 限制：设置→限制 里每一项上限都能由用户直接改，改完立刻生效；" +
+                    "额度不够时你可以用 request_limit 提申请（key 取限额键名，如 room.maxCalls、room.maxTokens、" +
+                    "terminal.outputChars、library.injectionChars），用户批准后**只对本次会话**生效，被拒绝就按原额度干活。\n" +
+                    "- 会议室团长自主权：房间配置里打开后，你可以直接自己动手执行，不必把每一步都派给成员；" +
+                    "没打开时默认以派发为主。"
             ),
         )
         roleplayContext?.personaMessage()?.let(messages::put)

@@ -165,19 +165,19 @@ internal object LimitCatalog {
         ),
         LimitDefinition(
             ROOM_MAX_MEMBERS, "会议室成员上限", "单个会议室最多多少名成员",
-            GROUP_ROOM, 8, 1, 32, "人",
+            GROUP_ROOM, 16, 1, 64, "人",
         ),
         LimitDefinition(
             ROOM_MAX_CALLS, "会议室调用上限", "单场会议最多派发多少次成员调用",
-            GROUP_ROOM, 12, 1, 200, "次",
+            GROUP_ROOM, 80, 1, 2_000, "次",
         ),
         LimitDefinition(
             ROOM_MAX_TOKENS, "会议室 token 上限", "单场会议允许消耗的 token 上限",
-            GROUP_ROOM, 200_000, 1_000, 20_000_000, "token",
+            GROUP_ROOM, 4_000_000, 1_000, 200_000_000, "token",
         ),
         LimitDefinition(
             ROOM_PARALLEL, "会议室并发上限", "同时在跑的成员数上限",
-            GROUP_ROOM, 4, 1, 16, "人",
+            GROUP_ROOM, 8, 1, 32, "人",
         ),
         LimitDefinition(
             ROOM_PROPOSAL_QUEUE, "待批准队列上限", "待批准提议最多保留多少条",
@@ -204,15 +204,12 @@ internal object LimitCatalog {
     fun find(key: String): LimitDefinition? = ALL.firstOrNull { it.key == key }
 
     /**
-     * 已登记但对应功能尚未落地的项：先展示出来（让用户知道将来能调），
-     * 但不允许修改，避免“改了没反应”的假象。
+     * 仍未接线、只能读不能改的项。
+     *
+     * 空集合 = 全部可改：每一项都在运行期真正读取，改了立刻生效。
+     * 新增限额时如果暂时没接进代码，把它加进来，避免「改了没反应」的假象。
      */
-    val PENDING_KEYS: Set<String> = setOf(
-        WEB_SEARCH_QUERY_CHARS, WEB_SEARCH_TITLE_CHARS, WEB_SEARCH_SNIPPET_CHARS, WEB_SEARCH_RESULT_CHARS,
-        LIBRARY_INJECTION_CHARS, LIBRARY_SEARCH_RESULTS, LIBRARY_ENTRY_CHARS, LIBRARY_MAX_ENTRIES,
-        ROOM_MAX_MEMBERS, ROOM_MAX_CALLS, ROOM_MAX_TOKENS, ROOM_PARALLEL, ROOM_PROPOSAL_QUEUE,
-        DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_SEC, DOWNLOAD_SOURCE_COOLDOWN_HOURS, DOWNLOAD_MAX_FILES,
-    )
+    val PENDING_KEYS: Set<String> = emptySet()
 
     fun isActive(key: String): Boolean = key !in PENDING_KEYS
 
