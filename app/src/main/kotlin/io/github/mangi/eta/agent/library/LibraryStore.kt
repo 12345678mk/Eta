@@ -265,7 +265,9 @@ internal object LibraryStore {
 
         // 技能：已安装的技能读 SKILL.md 正文。
         runCatching {
-            io.github.mangi.eta.agent.skill.SkillRuntime.listInstalledSkills().forEach { skill ->
+            io.github.mangi.eta.agent.skill.SkillRuntime.createIndexService(context)
+                .listInstalledSkills()
+                .forEach { skill ->
                 val file = runCatching { File(skill.skillFilePath) }.getOrNull() ?: return@forEach
                 val text = runCatching { file.readText() }.getOrNull() ?: return@forEach
                 val parsed = SkillParser.parseSkillFileFromText(text)

@@ -140,8 +140,8 @@ internal class AgentRuntimeRunExecutor(
             val activeExpert = io.github.mangi.eta.agent.expert.ExpertCatalog.find(
                 boundExpertId.ifBlank { SettingsDataStore.cachedDefaultExpertId() },
             )
-            // 当前生效的会议室（默认房间）：房间里配的成员与模型优先于专家档位。
-            val meetingRoom = MeetingRuntimeBridge.currentRoom(appContext)
+            // 当前生效的会议室：会话绑定的房间优先，其次全局默认房间。
+            val meetingRoom = MeetingRuntimeBridge.currentRoom(appContext, boundConversationId)
             val currentModelLabel = request.config.modelDisplayName.ifBlank { request.config.model }
             // @点名：用户在本轮消息里 @了房间成员时，提示团长优先派给这些人。
             val mentionedMembers = meetingRoom?.members.orEmpty()

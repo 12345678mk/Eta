@@ -45,6 +45,7 @@ internal object SettingsDataStore {
     private val EXPERT_DEFAULT = stringPreferencesKey("expert_default_v1")
     private val USER_CHOICE_HISTORY = stringPreferencesKey("user_choice_history_v1")
     private val EXPERT_BINDINGS = stringPreferencesKey("expert_bindings_v1")
+    private val ROOM_BINDINGS = stringPreferencesKey("room_bindings_v1")
     private val EXPERT_PROPOSALS = stringPreferencesKey("expert_proposals_v1")
     private val MODEL_TIERS = stringPreferencesKey("model_tiers_v1")
     private val EXPERT_MODEL_OVERRIDES = stringPreferencesKey("expert_model_overrides_v1")
@@ -423,6 +424,24 @@ internal object SettingsDataStore {
         ensureInitialized()
         dataStore.edit { it[USER_CHOICE_SETTINGS] = speechJson.encodeToString(settings) }
         cachedUserChoice = settings
+    }
+
+    /** 会话 → 会议室 id（覆盖全局默认房间）。 */
+    suspend fun bindRoomToConversation(conversationId: String, roomId: String) {
+        if (conversationId.isBlank()) return
+        ensureInitialized()
+        dataStore.edit { prefs ->
+            val map = runCatching { JSONObject(prefs[ROOM_BINDINGS] ?: "{}") }.getOrElse { JSONObject() }
+            if (roomId.isBlank()) map.remove(conversationId) else map.put(conversationId, roomId)
+            prefs[ROOM_BINDINGS] = map.toString()
+        }
+    }
+
+    suspend fun roomForConversation(conversationId: String?): String {
+        if (conversationId.isNullOrBlank()) return ""
+        ensureInitialized()
+        val raw = dataStore.data.first()[ROOM_BINDINGS] ?: return ""
+        return runCatching { JSONObject(raw).optString(conversationId, "") }.getOrElse { "" }
     }
 
     /** 默认会议室 id：会话里开团队会时优先按这个房间的成员与参数派发。 */

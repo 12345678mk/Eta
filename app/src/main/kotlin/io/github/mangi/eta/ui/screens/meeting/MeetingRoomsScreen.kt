@@ -44,9 +44,13 @@ internal fun MeetingRoomsScreen(
         .collectAsStateWithLifecycle(initialValue = "")
     var reload by remember { mutableStateOf(0) }
     var rooms by remember { mutableStateOf<List<MeetingRoom>>(emptyList()) }
+    var boundRoomId by remember { mutableStateOf("") }
 
     LaunchedEffect(reload) {
         rooms = withContext(Dispatchers.IO) { MeetingRoomStore.list(context) }
+        boundRoomId = SettingsDataStore.roomForConversation(
+            io.github.mangi.eta.agent.expert.CurrentConversation.id,
+        )
     }
 
     ScaffoldPage(title = "会议室", onBack = onBack) {
@@ -117,6 +121,22 @@ internal fun MeetingRoomsScreen(
                             }
                         },
                     )
+                    // 绑定当前会话：优先级高于默认房间，让不同会话跑不同的房间配置。
+                    val convId = io.github.mangi.eta.agent.expert.CurrentConversation.id.orEmpty()
+                    if (convId.isNotBlank()) {
+                        BasicComponent(
+                            title = if (boundRoomId == room.id) "✓ 已绑定当前会话" else "绑定到当前会话",
+                            summary = "该会话里的团队会固定用这个房间，忽略全局默认",
+                            onClick = {
+                                scope.launch {
+                                    val next = if (boundRoomId == room.id) "" else room.id
+                                    io.github.mangi.eta.data.datastore.SettingsDataStore
+                                        .bindRoomToConversation(convId, next)
+                                    boundRoomId = next
+                                }
+                            },
+                        )
+                    }
                     BasicComponent(
                         title = "删除会议室",
                         onClick = {

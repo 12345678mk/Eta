@@ -20,11 +20,20 @@ import kotlinx.coroutines.runBlocking
  */
 internal object MeetingRuntimeBridge {
 
-    /** 当前生效的默认会议室（未设置则为空）。 */
-    fun currentRoom(context: Context): MeetingRoom? {
-        val roomId = runCatching {
+    /**
+     * 当前生效的会议室。
+     *
+     * 优先级：会话绑定的房间 > 全局默认房间 > 空。
+     * 会话绑定让同一个 App 里不同会话跑不同的房间配置。
+     */
+    fun currentRoom(context: Context, conversationId: String? = null): MeetingRoom? {
+        val bound = runCatching {
+            runBlocking { SettingsDataStore.roomForConversation(conversationId) }
+        }.getOrNull().orEmpty()
+        val fallback = runCatching {
             runBlocking { SettingsDataStore.defaultMeetingRoomFlow().first() }
         }.getOrNull().orEmpty()
+        val roomId = bound.ifBlank { fallback }
         if (roomId.isBlank()) return null
         return runCatching { MeetingRoomStore.find(context, roomId) }.getOrNull()
     }
