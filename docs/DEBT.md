@@ -54,6 +54,26 @@ AI 收尾自清理（收尾把文件清单交给 AI 自己决定清不清）、�
 
 同类排查：其余 8 处 `GlassBottomSheet` 用法逐个看过——`AgentModelPicker` 用 `LazyColumn` 定高、`MessageSourcesSheet` / `SubagentActivitySheet` / `SubagentSettingsScreen` / `MeetingSeatParamsEditor` 都带 `verticalScroll`，只有会议室这个新的模型下拉漏了。
 
+## D3. mk52：上限机制重做（2026-12-12）
+
+**问题**：限制页里一大半项被标成「尚未落地、暂不可改」；会议室预算写死 12 次调用 / 20 万 token 且不可编辑；用户只能干看着。
+
+**改法**：
+
+1. **全部可改**：`LimitCatalog.PENDING_KEYS` 清空，每一项都进运行期真实读取路径。
+   新接线的项：`web.search.*`（搜索词/标题/摘要/结果总长）、`library.maxEntries`（入库条目上限）、`download.timeoutSec`（单次下载总超时）。
+2. **会议室预算可编辑**：配置页四项（调用/token/并发/成员）点开即改；
+   `0 = 跟随「设置 → 限制」`，非 0 = 房间单独定值。老房间存的旧默认值（12 / 200000 / 4 / 8）读取时归一为「跟随」，不再被历史值卡死。
+3. **AI 可申请提额**：新工具 `request_limit(key, value, reason)`
+   - 校验键名与范围，申请值不高于当前值直接拒绝（`NOT_AN_INCREASE`）；
+   - 进待批准队列，类型 `limit_request`，带当前值 → 申请值与理由；
+   - 用户批准后写进**会话级覆盖**，只影响本次会话；拒绝则维持原值。
+4. **会话级覆盖存储**：`LimitsRepository` 新增 `sessionOverrides / sessionLimit / setSessionLimit / clearSessionLimits`，
+   SharedPreferences 存 `conversationId → {key: value}`，7 天自动过期；限制页顶部显示已批准提额并可一键撤销。
+5. **团长自主权**：`MeetingRoom.hostAutonomy`（默认关），配置页可开。
+   开启后房间提示词明确「你可以直接自己动手，不必把每步都派给成员」；关闭时保持「以派发为主」。
+6. **默认额度提高**：会议室调用 12 → 80、token 20 万 → 400 万、并发 4 → 8、成员 8 → 16；范围上限同步放宽。
+
 ## E. 流水线新加的保险
 
 - **静态自查新增 MiuixIcons.Glass.X 漏 import 检查**（mk49/mk50 连续两版栽在这上面）。
