@@ -37,6 +37,9 @@ internal object MeetingStageStore {
     val snapshots: StateFlow<Map<String, MeetingStageSnapshot>> = flow.asStateFlow()
 
     /** 推进到某个阶段；返回展示给模型的一句话。 */
+    /** 阶段推进结果：ok=false 表示被拒绝（未知阶段等）。 */
+    data class AdvanceResult(val ok: Boolean, val message: String)
+
     fun advance(
         conversationKey: String,
         roomId: String,
@@ -44,13 +47,16 @@ internal object MeetingStageStore {
         stageId: String,
         note: String = "",
         verification: MeetingVerification? = null,
-    ): String {
+    ): AdvanceResult {
         val template = MeetingTemplateCatalog.find(templateId)
             ?: MeetingTemplateCatalog.find(MeetingTemplateCatalog.DEFAULT_ID)
         val stages = template?.stages.orEmpty()
         val index = stages.indexOfFirst { it.id == stageId }
         if (index < 0) {
-            return "未知阶段 $stageId；该房间的流程可选阶段：" + stages.joinToString("、") { it.id }
+            return AdvanceResult(
+                ok = false,
+                message = "未知阶段 $stageId；该房间的流程可选阶段：" + stages.joinToString("、") { it.id },
+            )
         }
         val stage = stages[index]
         val snapshot = MeetingStageSnapshot(
@@ -65,7 +71,7 @@ internal object MeetingStageStore {
         )
         states[conversationKey] = snapshot
         flow.value = states.toMap()
-        return "已进入阶段 ${index + 1}/${stages.size}：${stage.title}"
+        return AdvanceResult(ok = true, message = "已进入阶段 ${index + 1}/${stages.size}：${stage.title}")
     }
 
     fun current(conversationKey: String): MeetingStageSnapshot? = states[conversationKey]

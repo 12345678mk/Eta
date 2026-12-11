@@ -267,6 +267,13 @@ internal class AgentLoop(
             runController.throwIfCancelled()
             val assistantMessage = providerResponse.assistantMessage
             val toolCalls = AgentConversationCodec.parseToolCalls(assistantMessage)
+            // DSML 兜底：工具调用已从正文里识别出来，正文里的同一段要抹掉，避免模型下一轮又看到它。
+            if (toolCalls.isNotEmpty() && assistantMessage.optString("content").contains("DSML")) {
+                assistantMessage.put(
+                    "content",
+                    AgentConversationCodec.stripDsmlToolBlocks(assistantMessage.optString("content")),
+                )
+            }
             if (!purpose.allowsTools && toolCalls.isNotEmpty()) {
                 throw AgentModelFailure(
                     "REPLY_REWRITE_TOOL_CALL",
@@ -388,7 +395,7 @@ internal class AgentLoop(
             if (purpose.allowsTools) context.compact(final = true)
             onEvent(AgentEvent.RunFinished(round = round, contentChars = content.length))
             return Result(
-                content = content,
+                content = AgentConversationCodec.stripDsmlToolBlocks(content),
                 reasoningContent = reasoningSnapshot(),
                 sensitiveToolCallIds = sensitiveToolCallIds.toSet(),
             )

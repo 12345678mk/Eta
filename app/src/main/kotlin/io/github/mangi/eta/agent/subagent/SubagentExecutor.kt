@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.subagent
 
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.meeting.MeetingScopeRegistry
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.model.provider.AgentModelExecutionException
@@ -35,6 +36,8 @@ internal class SubagentExecutor(
     private val onProgress: (AgentEvent.SubagentProgress) -> Unit,
     /** 会议室席位声明的工具白名单（按角色）；为空表示沿用 profile 默认。 */
     private val seatTools: (String) -> List<String>? = { null },
+    /** 会议室席位声明的写入归属（按角色）；为空表示不限制。 */
+    private val seatWriteScopes: (String) -> List<String>? = { null },
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
     fun execute(
@@ -73,7 +76,13 @@ internal class SubagentExecutor(
         } else {
             ""
         }
-        val prompt = if (stageMaterial.isEmpty()) basePrompt else "$basePrompt\n\n$stageMaterial"
+        val toolDisclosure = "[回复格式] 第一行必须输出【可用工具】清单（例如：可用工具】read_file, list_directory, terminal），" +
+            "没有可用工具就写【可用工具】无；然后再开始干活。\n"
+        val prompt = if (stageMaterial.isEmpty()) {
+            "$toolDisclosure$basePrompt"
+        } else {
+            "$toolDisclosure$basePrompt\n\n$stageMaterial"
+        }
         if (description.isEmpty()) {
             return errorResult("INVALID_ARGUMENTS", "description 不能为空")
         }
@@ -123,6 +132,17 @@ internal class SubagentExecutor(
 
         val profile = entry.profile
         val subagentId = entry.subagentId
+        // 写入归属：由席位配置注入（不再指望模型自己传），并在派发前做重叠检查。
+        val stageKey = args.optString("stage").trim().lowercase().ifEmpty { "default" }
+        val seatScopes = seatWriteScopes(requestedType)?.map { it.trim() }.filter { it.isNotEmpty() }.orEmpty()
+        if (seatScopes.isNotEmpty()) {
+            val conflict = MeetingScopeRegistry.register(conversationKey, stageKey, profile.name, seatScopes)
+            if (conflict != null) {
+                SubagentSessionStore.releaseRunning(conversationKey, subagentId)
+                return errorResult("WRITE_SCOPE_CONFLICT", conflict)
+            }
+            args.put("write_scopes", JSONArray(seatScopes))
+        }
         if (stageId.isNotEmpty() && declaredScopes.isNotEmpty()) {
             val conflict = TeamStageStore.registerScopes(conversationKey, stageId, profile.name, declaredScopes)
             if (conflict != null) {
@@ -187,10 +207,17 @@ internal class SubagentExecutor(
 
         val childToolExecutor = AgentModelClient.ToolExecutor { subCall ->
             childController.throwIfCancelled()
-            val scopeViolation = if (stageId.isNotEmpty()) {
-                writePathOf(subCall)?.let { path -> TeamStageStore.scopeViolation(conversationKey, profile.name, path) }
-            } else {
-                null
+            val scopeViolation = writePathOf(subCall)?.let { path ->
+                // 旧的项目级写入归属 + 新的会议室席位写入归属，两条都要看。
+                TeamStageStore.scopeViolation(conversationKey, profile.name, path)
+                    ?: if (seatScopes.isNotEmpty() &&
+                        !MeetingScopeRegistry.allows(conversationKey, stageKey, profile.name, path)
+                    ) {
+                        "写入归属校验：$path 不在本成员声明的写入范围（${seatScopes.joinToString("、")}）内，" +
+                            "请只写自己负责的目录。"
+                    } else {
+                        null
+                    }
             }
             when {
                 !profile.isToolAllowed(subCall.name) -> AgentModelClient.ToolResult(

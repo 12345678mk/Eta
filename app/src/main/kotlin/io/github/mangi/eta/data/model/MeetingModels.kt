@@ -8,6 +8,8 @@ internal data class SeatParams(
     val systemPrompt: String = "",
     val tools: List<String> = emptyList(),
     val skills: List<String> = emptyList(),
+    /** 写入归属：允许修改的路径前缀；为空表示不限制。 */
+    val writeScopes: List<String> = emptyList(),
     /** 额外请求参数（JSON 文本），如 temperature / top_p。 */
     val extraBody: String = "{}",
     /** 自定义请求头。 */

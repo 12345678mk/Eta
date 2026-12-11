@@ -413,6 +413,9 @@ internal class AgentRuntimeRunExecutor(
                 seatTools = { role ->
                     meetingRoom?.members?.firstOrNull { it.role == role }?.params?.tools?.takeIf { it.isNotEmpty() }
                 },
+                seatWriteScopes = { role ->
+                    meetingRoom?.members?.firstOrNull { it.role == role }?.params?.writeScopes?.takeIf { it.isNotEmpty() }
+                },
                 baseToolExecutor = routingExecutor,
                 skillContext = skillContext,
                 memoryContext = memoryContext,
@@ -489,9 +492,7 @@ internal class AgentRuntimeRunExecutor(
                 }
                 if (call.name == "subagent") {
                     teamHasDelegated = true
-                }
-                if (call.name == "subagent" && teamMaxMemberCalls > 0) {
-                    if (teamMemberCalls >= teamMaxMemberCalls || teamBudgetExceeded) {
+                    if (teamMaxMemberCalls > 0 && (teamMemberCalls >= teamMaxMemberCalls || teamBudgetExceeded)) {
                         return@ToolExecutor AgentModelClient.ToolResult(
                             JSONObject()
                                 .put("ok", false)
@@ -501,7 +502,12 @@ internal class AgentRuntimeRunExecutor(
                             sensitive = false,
                         )
                     }
-                    teamMemberCalls += 1
+                    val outcome = subagentExecutor.execute(call.round, call)
+                    // 只有真的跑起来才计数：失败、被拒、无效调用不消耗额度。
+                    if (runCatching { JSONObject(outcome.content).optBoolean("ok") }.getOrDefault(false)) {
+                        teamMemberCalls += 1
+                    }
+                    return@ToolExecutor outcome
                 }
                 if (call.name in ImageGenToolCatalog.names) {
                     if (!Prefs.isToolEnabled(call.name)) {

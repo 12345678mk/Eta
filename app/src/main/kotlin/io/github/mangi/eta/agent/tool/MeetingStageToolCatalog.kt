@@ -91,7 +91,7 @@ internal class MeetingStageExecutor(private val conversationKey: String, private
                 )
             }
         }
-        val message = MeetingStageStore.advance(
+        val result = MeetingStageStore.advance(
             conversationKey = conversationKey,
             roomId = roomId,
             templateId = templateId,
@@ -100,9 +100,10 @@ internal class MeetingStageExecutor(private val conversationKey: String, private
             verification = verdict,
         )
         return JSONObject()
-            .put("ok", true)
+            .put("ok", result.ok)
+            .put("code", if (result.ok) "OK" else "STAGE_REJECTED")
             .put("stage", stage)
-            .put("message", message)
+            .put("message", result.message)
             .toString()
     }
 

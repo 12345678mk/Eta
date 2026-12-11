@@ -162,8 +162,56 @@ internal object AgentConversationCodec {
             .put("tool_call_id", toolCall.id)
             .put("content", result.content)
 
+    /**
+     * 部分中转端点会把工具调用以 DSML 纯文本返回（`<｜｜DSML｜｜invoke name="terminal">…`），
+     * 标准 `tool_calls` 字段是空的。这条路径做兜底：只有工具名在已知工具目录里才转成真正的调用，
+     * 否则保持原样（不当成调用，避免误伤普通文本）。
+     */
+    private val dsmlInvokeRe = Regex(
+        "[^A-Za-z0-9]{0,4}DSML[^A-Za-z0-9]{0,4}\\s*invoke\\s+name\\s*=\\s*\"([^\"]+)\"\\s*>?(.*?)(?=[^A-Za-z0-9]{0,4}DSML[^A-Za-z0-9]{0,4}\\s*invoke|$)",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+
+    private val dsmlParamRe = Regex(
+        "[^A-Za-z0-9]{0,4}DSML[^A-Za-z0-9]{0,4}\\s*parameter\\s+name\\s*=\\s*\"([^\"]+)\"\\s*>(.*?)(?=[^A-Za-z0-9]{0,4}DSML)",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+
+    fun parseDsmlToolCalls(text: String): List<AgentModelClient.ToolCall> {
+        if (!text.contains("DSML")) return emptyList()
+        return dsmlInvokeRe.findAll(text).mapNotNull { match ->
+            val name = match.groupValues[1].trim()
+            if (name.isEmpty() || io.github.mangi.eta.agent.tool.AgentToolRequirements.find(name) == null) {
+                return@mapNotNull null
+            }
+            val body = match.groupValues.getOrElse(2) { "" }
+            val arguments = JSONObject()
+            dsmlParamRe.findAll(body).forEach { param ->
+                val key = param.groupValues[1].trim()
+                val raw = param.groupValues[2].trim()
+                if (key.isEmpty()) return@forEach
+                val value = runCatching { JSONObject(raw) }.getOrElse { JSONObject.NULL }
+                arguments.put(key, value)
+            }
+            AgentModelClient.ToolCall(
+                id = "dsml_${name}_${System.nanoTime()}",
+                name = name,
+                argumentsJson = arguments.toString(),
+            )
+        }.toList()
+    }
+
+    /** 把正文里的 DSML 调用块删掉，避免同一段内容既当工具又当正文。 */
+    fun stripDsmlToolBlocks(text: String): String {
+        if (!text.contains("DSML")) return text
+        return dsmlInvokeRe.replace(text, "").trim()
+    }
+
     fun parseToolCalls(message: JSONObject): List<AgentModelClient.ToolCall> {
-        val rawCalls = message.optJSONArray("tool_calls") ?: return emptyList()
+        val rawCalls = message.optJSONArray("tool_calls")
+        if (rawCalls == null || rawCalls.length() == 0) {
+            return parseDsmlToolCalls(message.optString("content"))
+        }
         val usedIds = mutableSetOf<String>()
         return buildList {
             for (index in 0 until rawCalls.length()) {

@@ -116,6 +116,7 @@ internal object MeetingRoomStore {
                 .put("systemPrompt", seat.params.systemPrompt)
                 .put("tools", JSONArray(seat.params.tools))
                 .put("skills", JSONArray(seat.params.skills))
+                .put("writeScopes", JSONArray(seat.params.writeScopes))
                 .put("extraBody", seat.params.extraBody)
                 .put(
                     "headers",
@@ -167,6 +168,9 @@ internal object MeetingRoomStore {
                     (0 until array.length()).mapNotNull { array.optString(it)?.trim()?.takeIf(String::isNotEmpty) }
                 }.orEmpty(),
                 skills = paramsJson?.optJSONArray("skills")?.let { array ->
+                    (0 until array.length()).mapNotNull { array.optString(it)?.trim()?.takeIf(String::isNotEmpty) }
+                }.orEmpty(),
+                writeScopes = paramsJson?.optJSONArray("writeScopes")?.let { array ->
                     (0 until array.length()).mapNotNull { array.optString(it)?.trim()?.takeIf(String::isNotEmpty) }
                 }.orEmpty(),
                 extraBody = paramsJson?.optString("extraBody")?.trim()?.ifEmpty { "{}" } ?: "{}",
