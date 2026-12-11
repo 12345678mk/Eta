@@ -206,6 +206,101 @@ internal object LibraryStore {
         return written
     }
 
+    /**
+     * 把当前生效的专家与技能重新同步进资料库（覆盖更新）。
+     *
+     * 与 [seedFromBuiltinSources] 的区别：
+     * - seed 只迁内置资源，且已经建过就不动；
+     * - sync 读的是**运行时真正生效**的目录（workspace/experts、已安装技能），
+     *   所以用户改了专家 md 或技能 SKILL.md 之后，点一下就能把新正文推进库。
+     *
+     * @return 实际写入（新增或更新）的条目数
+     */
+    fun syncFromSources(context: Context): Int {
+        val entries = mutableListOf<LibraryEntry>()
+
+        // 专家：内置 + 自定义，自定义同名覆盖内置。
+        runCatching {
+            val expertDir = io.github.mangi.eta.agent.expert.ExpertCatalog.customDirectory()
+            val builtin = io.github.mangi.eta.agent.expert.ExpertCatalog.listBuiltin()
+            val custom = io.github.mangi.eta.agent.expert.ExpertCatalog.listCustom()
+            val merged = LinkedHashMap<String, io.github.mangi.eta.agent.expert.Expert>()
+            builtin.forEach { merged[it.id] = it }
+            custom.forEach { merged[it.id] = it }
+            merged.values.forEach { expert ->
+                val body = expert.persona.ifBlank { expert.description }
+                entries += LibraryEntry(
+                    id = "expert-${expert.id}",
+                    title = expert.displayName.ifBlank { expert.id },
+                    summary = expert.description,
+                    source = "expert",
+                    sourceId = expert.id,
+                    tags = listOf("专家", "expert") + expert.tools.take(6),
+                    chars = body.length,
+                    updatedAt = System.currentTimeMillis(),
+                    content = body,
+                    permanent = true,
+                )
+            }
+            // 自定义专家的原始 md 全文（含 frontmatter 之外的内容）优先。
+            expertDir?.listFiles()
+                ?.filter { it.isFile && it.name.endsWith(".md") }
+                ?.forEach { file ->
+                    val id = file.name.removeSuffix(".md")
+                    val target = entries.firstOrNull { it.id == "expert-$id" } ?: return@forEach
+                    val text = runCatching { file.readText() }.getOrNull() ?: return@forEach
+                    val parsed = SkillParser.parseSkillFileFromText(text)
+                    val body = parsed.body.trim().ifEmpty { target.content }
+                    entries[entries.indexOf(target)] = target.copy(
+                        title = parsed.frontmatter["displayName"]?.trim().orEmpty().ifEmpty { target.title },
+                        summary = parsed.frontmatter["description"]?.trim().orEmpty().ifEmpty { target.summary },
+                        tags = listOf("专家", "expert") +
+                            SkillParser.splitList(parsed.frontmatter["tools"]).take(6),
+                        chars = body.length,
+                        updatedAt = System.currentTimeMillis(),
+                        content = body,
+                    )
+                }
+        }
+
+        // 技能：已安装的技能读 SKILL.md 正文。
+        runCatching {
+            io.github.mangi.eta.agent.skill.SkillRuntime.listInstalledSkills().forEach { skill ->
+                val file = runCatching { File(skill.skillFilePath) }.getOrNull() ?: return@forEach
+                val text = runCatching { file.readText() }.getOrNull() ?: return@forEach
+                val parsed = SkillParser.parseSkillFileFromText(text)
+                val body = parsed.body.trim()
+                entries += LibraryEntry(
+                    id = "skill-${skill.id}",
+                    title = skill.name.ifBlank { skill.id },
+                    summary = skill.description,
+                    source = "skill",
+                    sourceId = skill.id,
+                    tags = listOf("技能", "skill"),
+                    chars = body.length,
+                    updatedAt = System.currentTimeMillis(),
+                    content = body,
+                    permanent = true,
+                )
+            }
+        }
+
+        if (entries.isEmpty()) return 0
+        var written = 0
+        entries.forEach { entry ->
+            val target = File(entriesDir(context), "${entry.id}.md")
+            val ok = runCatching { target.writeText(renderEntry(entry), Charsets.UTF_8) }.isSuccess
+            if (!ok) return@forEach
+            written += 1
+        }
+        // 只替换 expert-* / skill-* 这两类，其余条目（我的 / AI 沉淀）原样保留。
+        val syncedIds = entries.map { it.id }.toSet()
+        val kept = index(context).entries.filter { it.id !in syncedIds }
+        writeIndex(context, kept + entries)
+        refresh(context)
+        return written
+    }
+
     /** 自定义资料：用户或 AI 提议入库的内容。 */
     fun putEntry(context: Context, entry: LibraryEntry): Boolean {
         val file = File(entriesDir(context), "${entry.id}.md")

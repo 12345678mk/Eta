@@ -105,13 +105,17 @@ internal fun LibraryScreen(
                 )
                 BasicComponent(
                     title = "从专家与技能重新同步进库",
-                    summary = "改了专家/技能后点它，库里的对应条目会刷新",
+                    summary = "改了专家 md / 技能 SKILL.md 后点它，库里对应条目会刷新",
                     onClick = {
                         scope.launch {
                             val count = withContext(Dispatchers.IO) {
-                                LibraryStore.seedFromBuiltinSources(context, force = true)
+                                LibraryStore.syncFromSources(context)
                             }
-                            message = "已同步 $count 条专家/技能资料进库"
+                            message = if (count > 0) {
+                                "已同步 $count 条专家/技能资料进库"
+                            } else {
+                                "没有可同步的专家或技能"
+                            }
                             reload += 1
                         }
                     },
